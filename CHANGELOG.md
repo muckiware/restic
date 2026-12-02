@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-02
 
 ### Added
 
@@ -11,6 +11,20 @@ All notable changes to this project are documented in this file.
   single argv element. Empty patterns and patterns starting with a dash throw an
   `InvalidConfigurationException`. Defaults to an empty list, which keeps the existing
   behaviour. Applies to the local and the Amazon S3 variant.
+- **`Manage::repairRepository()`.** Runs `restic repair index|packs|snapshots`, selected
+  with `setRepairType()` and the new enum `MuckiRestic\Core\RepairTypes`. Options:
+  `setRepairReadAllPacks()` (`--read-all-packs`, index), `setRepairPackIds()` (required for
+  packs), `setRepairForget()` / `setRepairDryRun()` (`--forget` / `--dry-run`, snapshots,
+  limited to `setSnapshotIds()` if set). Requires restic 0.16.0 or newer, older binaries
+  throw an `InvalidConfigurationException`. Applies to the local and the Amazon S3 variant.
+- Test binaries and integration tests for restic **0.18.1** (replaces 0.18.0), **0.19.1** and **0.20.0**.
+
+### Removed
+
+- **Support for restic 0.14 and 0.15.** The minimum supported restic version is now
+  **0.16.0**. The test binaries `restic_0.14.0_linux_386` and `restic_0.15.2_linux_386`
+  and their tests were removed, CI no longer runs against them.
+- Test binary `restic_0.18.0_linux_386`. The 0.18 series is tested with 0.18.1 only.
 
 ## [1.6.1] - 2026-11-15
   - just an update trigger

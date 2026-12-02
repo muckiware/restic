@@ -23,6 +23,7 @@ interface ManageInterface
     public function removeSnapshotById(): ResultEntity;
     public function executePrune(): ResultEntity;
     public function getRepositoryStats(): ResultEntity;
+    public function repairRepository(): ResultEntity;
 
     public function resultsExecution(Process $process, bool $isJsonOutput, bool $skipVersionCheck=false): ResultEntity;
 }

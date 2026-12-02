@@ -13,6 +13,8 @@ namespace MuckiRestic\Test\Library\CommandLine;
 
 use PHPUnit\Framework\TestCase;
 
+use MuckiRestic\Core\RepairTypes;
+use MuckiRestic\Exception\InvalidConfigurationException;
 use MuckiRestic\Library\Backup as BackupClient;
 use MuckiRestic\Library\Configuration;
 use MuckiRestic\Library\CommandLine\Commands\Backup;
@@ -26,6 +28,8 @@ use MuckiRestic\Library\CommandLine\Commands\InitAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\ListObjects;
 use MuckiRestic\Library\CommandLine\Commands\Prune;
 use MuckiRestic\Library\CommandLine\Commands\PruneAmazonS3;
+use MuckiRestic\Library\CommandLine\Commands\Repair;
+use MuckiRestic\Library\CommandLine\Commands\RepairAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Restore;
 use MuckiRestic\Library\CommandLine\Commands\RestoreAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\SingleForget;
@@ -335,6 +339,102 @@ class CommandBuilderTest extends TestCase
             [self::BINARY, 'unlock', '--repo='.self::ENDPOINT],
             UnlockAmazonS3::getCommandLine($this->config())
         );
+    }
+
+    public function testRepairIndex(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::INDEX);
+
+        $this::assertSame([self::BINARY, 'repair', 'index'], Repair::getCommandLine($configuration));
+    }
+
+    public function testRepairIndexReadAllPacks(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::INDEX);
+        $configuration->setRepairReadAllPacks(true);
+
+        $this::assertSame(
+            [self::BINARY, 'repair', 'index', '--read-all-packs'],
+            Repair::getCommandLine($configuration)
+        );
+    }
+
+    public function testRepairPacks(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::PACKS);
+        $configuration->setRepairPackIds(['aaa111', 'bbb222']);
+
+        $this::assertSame(
+            [self::BINARY, 'repair', 'packs', '--', 'aaa111', 'bbb222'],
+            Repair::getCommandLine($configuration)
+        );
+    }
+
+    public function testRepairSnapshotsWithoutIdsRepairsAll(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSnapshotIds([]);
+        $configuration->setRepairType(RepairTypes::SNAPSHOTS);
+
+        $this::assertSame(
+            [self::BINARY, 'repair', 'snapshots', '--'],
+            Repair::getCommandLine($configuration)
+        );
+    }
+
+    public function testRepairSnapshotsWithFlagsAndIds(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::SNAPSHOTS);
+        $configuration->setRepairForget(true);
+        $configuration->setRepairDryRun(true);
+
+        $this::assertSame(
+            [self::BINARY, 'repair', 'snapshots', '--forget', '--dry-run', '--', 'abc12345', 'def67890'],
+            Repair::getCommandLine($configuration)
+        );
+    }
+
+    public function testRepairFlagsOnlyApplyToTheirSubcommand(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::INDEX);
+        $configuration->setRepairForget(true);
+        $configuration->setRepairDryRun(true);
+
+        $this::assertSame([self::BINARY, 'repair', 'index'], Repair::getCommandLine($configuration));
+    }
+
+    public function testRepairWithoutTypeThrows(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Missing required parameter repairType');
+
+        Repair::getCommandLine($this->config());
+    }
+
+    public function testRepairAmazonS3(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::PACKS);
+        $configuration->setRepairPackIds(['aaa111']);
+
+        $this::assertSame(
+            [self::BINARY, '--repo='.self::ENDPOINT, 'repair', 'packs', '--', 'aaa111'],
+            RepairAmazonS3::getCommandLine($configuration)
+        );
+    }
+
+    public function testRepairKeepsSecretsInEnv(): void
+    {
+        $configuration = $this->config();
+        $configuration->setRepairType(RepairTypes::INDEX);
+
+        $this::assertNotContains('secret', Repair::getCommandLine($configuration));
+        $this::assertSame('secret', Repair::getEnvParameters($configuration)['RESTIC_PASSWORD']);
     }
 
     public function testListObjects(): void

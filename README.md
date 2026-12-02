@@ -14,7 +14,7 @@ PHP client for [restic](https://github.com/restic/restic) backup tool. This libr
 - PHP 8.1 or higher
 - Composer
 - Restic as binary or installed on the system, see https://restic.readthedocs.io/en/stable/020_installation.html
-- Restic version 0.15.0 or higher
+- Restic version 0.16.0 or higher (tested with 0.16.5, 0.17.3, 0.18.1, 0.19.1 and 0.20.0)
 - AWS account with S3 bucket, if you want to use Amazon S3 as external storage for the backup repository
 # Installation
 ```bash
@@ -119,6 +119,7 @@ class MyClass
 | removeSnapshotById() | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Removes a snapshot by specific snapshot id                                      |
 | executePrune()       | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Performance a clean up of old items after a remove command. Its saved hd space. |
 | getRepositoryStats() | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Get a list of statistic values of a specific repository                         |
+| repairRepository()   | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Runs `restic repair index\|packs\|snapshots`, selected by `setRepairType()`      |
 
 ### MuckiRestic\Library\Restore::_[method]_;
 ```php
@@ -573,6 +574,43 @@ class ManageService
     }
 }
 ```
+## Repair a repository
+`$manageClient->repairRepository()` runs `restic repair`, which exists since restic 0.16.0; older binaries are rejected with an `InvalidConfigurationException` before restic is called. The subcommand is selected with `setRepairType()` and the enum `MuckiRestic\Core\RepairTypes`. The method returns a `ResultEntity`, `getOutput()` contains the plain text output of restic.
+
+| RepairTypes | restic command          | Description                | Options                                                                                  |
+|:------------|:------------------------|:---------------------------|:-----------------------------------------------------------------------------------------|
+| `INDEX`     | `restic repair index`     | Build a new index          | `setRepairReadAllPacks(true)` → `--read-all-packs`                                       |
+| `PACKS`     | `restic repair packs`     | Salvage damaged pack files | `setRepairPackIds([...])` – **required**, the pack ids reported by `restic check`        |
+| `SNAPSHOTS` | `restic repair snapshots` | Repair snapshots           | `setRepairForget(true)` → `--forget`, `setRepairDryRun(true)` → `--dry-run`, `setSnapshotIds([...])` limits the repair to these snapshots (all snapshots if empty) |
+
+Options are only passed to the subcommand that supports them.
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Library\Manage;
+use MuckiRestic\Core\RepairTypes;
+
+$manageClient = Manage::create();
+$manageClient->setBinaryPath('/var/www/html/bin/restic_0.18.1_linux_386');
+$manageClient->setRepositoryPassword('1234');
+$manageClient->setRepositoryPath('./Repository');
+
+// rebuild the index
+$manageClient->setRepairType(RepairTypes::INDEX);
+echo $manageClient->repairRepository()->getOutput();
+
+// salvage damaged packs, then repair the affected snapshots
+$manageClient->setRepairType(RepairTypes::PACKS);
+$manageClient->setRepairPackIds(['5ec0d1c8...']);
+$manageClient->repairRepository();
+
+$manageClient->setRepairType(RepairTypes::SNAPSHOTS);
+$manageClient->setRepairForget(true);
+$manageClient->repairRepository();
+```
+For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `repairRepository()`, configured as in the other Amazon S3 examples.
+
 ## Restore a backup
 You can restore a backup from a repository with the method `$restoreClient->restoreBackup()`. The method `restoreBackup` returns also the object `ResultEntity`. The method `getOutput` of the object `ResultEntity` returns the output of the restic command simple as string. If an error occurs, an exception will be thrown.<br>
 As default the method `restoreBackup` will restore the latest snapshot. Optionally you can set the snapshot hash with the method `setRestoreItem(string $snapshotHash)`. The snapshot hash you can get from the method `getSnapshots`.<br>

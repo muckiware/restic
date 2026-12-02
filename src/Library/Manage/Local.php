@@ -18,6 +18,7 @@ use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
 
 use MuckiRestic\Core\Commands;
+use MuckiRestic\Core\Defaults;
 use MuckiRestic\Entity\Result\ResticResponse\Snapshot;
 use MuckiRestic\Entity\Result\ResultEntity;
 use MuckiRestic\Exception\InvalidConfigurationException;
@@ -180,5 +181,37 @@ class Local extends Configuration implements ManageInterface
         $forgetResult->setOutput($process->getOutput());
 
         return $forgetResult;
+    }
+
+    /**
+     * Runs `restic repair index|packs|snapshots`, selected by setRepairType().
+     * Requires restic 0.16.0 or newer. The output is returned as plain text.
+     *
+     * @throws InvalidConfigurationException
+     * @throws \Exception
+     */
+    public function repairRepository(): ResultEntity
+    {
+        if(!$this->checkInputParametersByCommand(Commands::REPAIR)) {
+            throw new InvalidConfigurationException('Invalid configuration');
+        }
+
+        $currentBinaryVersion = $this->getResticVersion()->getResticResponse()->getVersion();
+        if(!Helper::checkBinaryVersion($currentBinaryVersion, false, Defaults::MIN_RESTIC_VERSION_REPAIR)) {
+            throw InvalidConfigurationException::unsupportedResticVersion(
+                'repair',
+                Defaults::MIN_RESTIC_VERSION_REPAIR,
+                $currentBinaryVersion
+            );
+        }
+
+        $process = $this->createProcess(Commands::REPAIR);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            throw new ProcessFailedException($process);
+        }
+
+        return $this->resultsExecution($process, false, true);
     }
 }

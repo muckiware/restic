@@ -84,33 +84,6 @@ class IntegrationAwsS3Test extends TestCase
         $this->restoreClient->setAwsS3BucketName(EnvironmentHelper::getVariable('AWS_S3_BUCKET_NAME'));
     }
 
-    public function testIntegration015(): void
-    {
-        $this->createSetup(TestData::RESTIC_TEST_PATH_0_15);
-
-        $resultInit = $this->backupClient->createRepository(true, RepositoryLocationTypes::AWSS3);
-
-        $this->assertInstanceOf(ResultEntity::class, $resultInit, 'Result should be an instance of ResultEntity');
-        $this->assertIsString($resultInit->getCommandLine(), 'Command line should be a string');
-        $this->assertIsFloat($resultInit->getDuration(), 'Duration should be a float');
-        $this->assertSame('initialized', $resultInit->getResticResponse()->message_type, 'Repository should be initialized');
-        $this->assertIsString($resultInit->getResticResponse()->id, 'Repository id should be a string');
-        $this->assertSame(
-            $resultInit->getResticResponse()->repository,
-            EnvironmentHelper::getVariable('AWS_ENDPOINT_URL'),
-            'Repository path should be '.EnvironmentHelper::getVariable('AWS_ENDPOINT_URL')
-        );
-
-        $this->backupRepository();
-        $this->backupNextRepository();
-        $this->checkRepository();
-        $this->getSnapshots();
-        $this->removeSnapshotById();
-        $this->removeSnapshots();
-        $this->createRestore();
-        $this->removeSnapshot();
-    }
-
     public function testIntegration016(): void
     {
         $this->createSetup(TestData::RESTIC_TEST_PATH_0_16);
@@ -161,6 +134,46 @@ class IntegrationAwsS3Test extends TestCase
     public function testIntegration018(): void
     {
         $this->createSetup(TestData::RESTIC_TEST_PATH_0_18);
+
+        $resultInit = $this->backupClient->createRepository(true, RepositoryLocationTypes::AWSS3);
+
+        $this->assertInstanceOf(ResultEntity::class, $resultInit, 'Result should be an instance of ResultEntity');
+        $this->assertIsString($resultInit->getCommandLine(), 'Command line should be a string');
+        $this->assertIsFloat($resultInit->getDuration(), 'Duration should be a float');
+
+        $this->backupRepository();
+        $this->backupNextRepository();
+        $this->checkRepository();
+        $this->getSnapshots();
+        $this->removeSnapshotById();
+        $this->removeSnapshots();
+        $this->createRestore();
+        $this->removeSnapshot();
+    }
+
+    public function testIntegration019(): void
+    {
+        $this->createSetup(TestData::RESTIC_TEST_PATH_0_19);
+
+        $resultInit = $this->backupClient->createRepository(true, RepositoryLocationTypes::AWSS3);
+
+        $this->assertInstanceOf(ResultEntity::class, $resultInit, 'Result should be an instance of ResultEntity');
+        $this->assertIsString($resultInit->getCommandLine(), 'Command line should be a string');
+        $this->assertIsFloat($resultInit->getDuration(), 'Duration should be a float');
+
+        $this->backupRepository();
+        $this->backupNextRepository();
+        $this->checkRepository();
+        $this->getSnapshots();
+        $this->removeSnapshotById();
+        $this->removeSnapshots();
+        $this->createRestore();
+        $this->removeSnapshot();
+    }
+
+    public function testIntegration020(): void
+    {
+        $this->createSetup(TestData::RESTIC_TEST_PATH_0_20);
 
         $resultInit = $this->backupClient->createRepository(true, RepositoryLocationTypes::AWSS3);
 

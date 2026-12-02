@@ -6,11 +6,11 @@ class TestData
 {
     public const RESTIC_TEST_PATH_0_17 = './bin/restic_0.17.3_linux_386';
 
-    public const RESTIC_TEST_PATH_0_18 = './bin/restic_0.18.0_linux_386';
+    public const RESTIC_TEST_PATH_0_18 = './bin/restic_0.18.1_linux_386';
+    public const RESTIC_TEST_PATH_0_19 = './bin/restic_0.19.1_linux_386';
+    public const RESTIC_TEST_PATH_0_20 = './bin/restic_0.20.0_linux_386';
 
-    public const RESTIC_TEST_PATH_0_15 = './bin/restic_0.15.2_linux_386';
     public const RESTIC_TEST_PATH_0_16 = './bin/restic_0.16.5_linux_386';
-    public const RESTIC_TEST_PATH_0_14 = './bin/restic_0.14.0_linux_386';
     public const REPOSITORY_TEST_PATH = './var/testRep';
     public const BACKUP_TEST_PATH = './var/testBackup';
     public const REPOSITORY_TEST_PASSWORD = '12345%ASDEee';

@@ -20,6 +20,7 @@ use MuckiRestic\Entity\CommandEntity;
 use MuckiRestic\Entity\ParameterEntity;
 use MuckiRestic\Exception\InvalidConfigurationException;
 use MuckiRestic\Core\Commands;
+use MuckiRestic\Core\RepairTypes;
 
 class ConfigurationTest extends TestCase
 {
@@ -86,6 +87,57 @@ class ConfigurationTest extends TestCase
 
         $configuration = $this->getMockForAbstractClass(Configuration::class);
         $configuration->addExclude('  ');
+    }
+
+    public function testRepairPacksRequiresPackIds(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Missing required parameter repairPackIds');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->setRepairType(RepairTypes::PACKS);
+        $configuration->checkInputParametersByCommand(Commands::REPAIR);
+    }
+
+    public function testRepairRequiresRepairType(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Missing required parameter repairType');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->checkInputParametersByCommand(Commands::REPAIR);
+    }
+
+    public function testRepairIndexPassesValidation(): void
+    {
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->setRepairType(RepairTypes::INDEX);
+
+        static::assertTrue($configuration->checkInputParametersByCommand(Commands::REPAIR));
+    }
+
+    public function testOptionLikeRepairPackIdIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Parameter repairPackIds must not start with a dash');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepairPackIds(['aaa111', '--read-all-packs']);
+    }
+
+    public function testEmptyRepairPackIdIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Parameter repairPackIds must not be empty');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepairPackIds(['']);
     }
 
     protected function getCommandEntityParameters(): CommandEntity

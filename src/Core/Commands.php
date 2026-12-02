@@ -37,4 +37,6 @@ enum Commands: string
     case SINGLE_FORGET_AMAZON_S3 = 'SingleForgetAmazonS3';
     case STATS = 'Stats';
     case STATS_AMAZON_S3 = 'StatsAmazonS3';
+    case REPAIR = 'Repair';
+    case REPAIR_AMAZON_S3 = 'RepairAmazonS3';
 }

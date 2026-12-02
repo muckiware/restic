@@ -48,6 +48,11 @@ class Manage extends Configuration
         return $this->createFactoryInstance()->getRepositoryStats($repositoryLocationTypes);
     }
 
+    public function repairRepository(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        return $this->createFactoryInstance()->repairRepository($repositoryLocationTypes);
+    }
+
     /**
      * Method to create an instance of BackupFactory and copy current configuration properties.
      *

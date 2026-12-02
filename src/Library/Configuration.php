@@ -18,6 +18,7 @@ use MuckiRestic\Client;
 use MuckiRestic\Core\CommandParameterConfiguration;
 use MuckiRestic\Exception\InvalidConfigurationException;
 use MuckiRestic\Core\Commands;
+use MuckiRestic\Core\RepairTypes;
 use MuckiRestic\Library\CommandLine\CommandLineFactory;
 
 abstract class Configuration extends Client
@@ -59,6 +60,20 @@ abstract class Configuration extends Client
     protected bool $jsonOutput = true;
     protected bool $checkReadData = true;
     protected bool $noLock = false;
+
+    /**
+     * repair command parameters
+     */
+    protected ?RepairTypes $repairType = null;
+
+    /**
+     * pack ids for `restic repair packs`, at least one is required by restic
+     * @var list<string>
+     */
+    protected array $repairPackIds = [];
+    protected bool $repairReadAllPacks = false;
+    protected bool $repairForget = false;
+    protected bool $repairDryRun = false;
     protected ?string $snapshotId;
 
     /**
@@ -296,6 +311,80 @@ abstract class Configuration extends Client
         $this->noLock = $noLock;
     }
 
+    public function getRepairType(): ?RepairTypes
+    {
+        return $this->repairType;
+    }
+
+    public function setRepairType(?RepairTypes $repairType): void
+    {
+        $this->repairType = $repairType;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getRepairPackIds(): array
+    {
+        return $this->repairPackIds;
+    }
+
+    /**
+     * Pack ids passed to `restic repair packs`, as reported by `restic check`.
+     *
+     * @param array<string> $repairPackIds
+     * @throws InvalidConfigurationException
+     */
+    public function setRepairPackIds(array $repairPackIds): void
+    {
+        foreach ($repairPackIds as $repairPackId) {
+            if (trim($repairPackId) === '') {
+                throw InvalidConfigurationException::emptyValue('repairPackIds');
+            }
+            $this->assertNotOptionLike('repairPackIds', $repairPackId);
+        }
+        $this->repairPackIds = array_values($repairPackIds);
+    }
+
+    /**
+     * Only used by `restic repair index`: read all pack files to rebuild the index from scratch.
+     */
+    public function isRepairReadAllPacks(): bool
+    {
+        return $this->repairReadAllPacks;
+    }
+
+    public function setRepairReadAllPacks(bool $repairReadAllPacks): void
+    {
+        $this->repairReadAllPacks = $repairReadAllPacks;
+    }
+
+    /**
+     * Only used by `restic repair snapshots`: remove the original snapshots after creating new ones.
+     */
+    public function isRepairForget(): bool
+    {
+        return $this->repairForget;
+    }
+
+    public function setRepairForget(bool $repairForget): void
+    {
+        $this->repairForget = $repairForget;
+    }
+
+    /**
+     * Only used by `restic repair snapshots`: just print what would be done.
+     */
+    public function isRepairDryRun(): bool
+    {
+        return $this->repairDryRun;
+    }
+
+    public function setRepairDryRun(bool $repairDryRun): void
+    {
+        $this->repairDryRun = $repairDryRun;
+    }
+
     public function getSnapshotId(): ?string
     {
         return $this->snapshotId;
@@ -445,6 +534,8 @@ abstract class Configuration extends Client
             throw new InvalidConfigurationException('Repository path and backup path should not be the same');
         }
 
+        $this->assertRepairPackIdsForPacksRepair($commands);
+
         return true;
     }
 
@@ -553,10 +644,18 @@ abstract class Configuration extends Client
     }
 
     /**
-     * Rejects values that restic would read as an option instead of a value.
+     * `restic repair packs` needs at least one pack id.
      *
      * @throws InvalidConfigurationException
      */
+    private function assertRepairPackIdsForPacksRepair(Commands $commands): void
+    {
+        $isRepairCommand = $commands === Commands::REPAIR || $commands === Commands::REPAIR_AMAZON_S3;
+        if ($isRepairCommand && $this->repairType === RepairTypes::PACKS && $this->repairPackIds === []) {
+            throw new InvalidConfigurationException('Missing required parameter repairPackIds');
+        }
+    }
+
     /**
      * @throws InvalidConfigurationException
      */
@@ -568,6 +667,11 @@ abstract class Configuration extends Client
         $this->assertNotOptionLike('excludes', $exclude);
     }
 
+    /**
+     * Rejects values that restic would read as an option instead of a value.
+     *
+     * @throws InvalidConfigurationException
+     */
     private function assertNotOptionLike(string $parameter, ?string $value): void
     {
         if ($value !== null && str_starts_with($value, '-')) {

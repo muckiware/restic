@@ -42,7 +42,7 @@ from repository secrets.
 
 ### Test layout and prerequisites
 
-`tests/Integration/` really executes the restic binaries committed under `bin/` (`restic_0.14.0` … `restic_0.18.0`).
+`tests/Integration/` really executes the restic binaries committed under `bin/` (`restic_0.16.5` … `restic_0.20.0`).
 `IntegrationAwsS3Test` additionally needs a `.env.test` with `AWS_REGION`, `AWS_ENDPOINT_URL`, `AWS_S3_BUCKET_NAME`,
 `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`; the file is loaded by `tests/TestBootstrap.php` via `symfony/dotenv`
 and is not committed. Tests write to the gitignored `var/testRep`, `var/testBackup`, `var/testRestore` and delete
@@ -64,7 +64,7 @@ Root cause (traced with strace, reduced to a minimal repro): restic opens each s
 project as mount type `fakeowner` (Docker Desktop's macOS file sharing); there the `F_SETFL` succeeds but the
 following `read()` returns `EIO`. Reading the same file without `O_NOATIME` works, and reading it with `O_NOATIME`
 from the container's own filesystem works. It is not a code bug, not restic-version specific (0.15.2 and 0.18.0
-behave identically) and not caused by the 32-bit binaries (a native arm64 restic 0.18.0 fails the same way).
+behaved identically) and not caused by the 32-bit binaries (a native arm64 restic 0.18.0 fails the same way).
 `restic backup --with-atime` does not help — it only controls whether atime is stored in the snapshot.
 
 If the EIO errors reappear, check `ddev mutagen status` first; "not enabled" is the cause. Re-enable with
@@ -72,14 +72,13 @@ If the EIO errors reappear, check `ddev mutagen status` first; "not enabled" is 
 
 ### Current expected results
 
-With mutagen enabled: `phpunit_without_integration.xml` is green (23 tests), `phpunit.xml` reports 36 tests with
-**4 errors** — the `IntegrationAwsS3Test` cases failing on `Missing required parameter awsS3Endpoint` because
+With mutagen enabled: `phpunit_without_integration.xml` is green (132 tests), `phpunit.xml` reports 147 tests with
+**5 errors** — the `IntegrationAwsS3Test` cases (one per test binary) failing on `Missing required parameter awsS3Endpoint` because
 `.env.test` is empty locally. Fill it with real S3 credentials to run those.
 
-`composer run-script phpstan` currently reports **2 pre-existing errors** in `Backup/AmazonS3.php:172` and `:183`
-(`string|null` passed to `S3Client::listObjectsV2()`/`deleteObjects()`, which want `string`). `composer.lock` is
-gitignored, so CI resolves a fresh `aws/aws-sdk-php` and sees the same thing. Guard `getAwsS3BucketName()` before the
-SDK calls if you touch that file.
+`composer run-script phpstan` currently reports no errors locally. Older `aws/aws-sdk-php` versions flagged
+`Backup/AmazonS3.php` (`string|null` passed to `S3Client::listObjectsV2()`/`deleteObjects()`); `composer.lock` is
+gitignored, so CI resolves a fresh SDK. Guard `getAwsS3BucketName()` before the SDK calls if you touch that file.
 
 ## Architecture
 
@@ -157,7 +156,12 @@ restic changed its output across versions and the library branches on it:
   Don't "clean that up" into a uniform version check.
 - restic's `--json` output is **newline-delimited JSON, not a JSON document**. `OutputParser::fixJsonOutput()`
   wraps it into an array before decoding. Any new JSON-consuming parser needs the same treatment.
-- Minimum supported restic version is 0.15.0 (README); the committed test binaries cover 0.14–0.18.
+- `Manage\*::repairRepository()` rejects restic **< 0.16.0** (`Defaults::MIN_RESTIC_VERSION_REPAIR`) — `restic repair`
+  does not exist in 0.15 (only `rebuild-index`). Its output is always returned as plain text.
+- Minimum supported restic version is 0.16.0 (README, since 1.7.0); the committed test binaries are 0.16.5, 0.17.3,
+  0.18.1, 0.19.1 and 0.20.0 (one per minor series). New binaries come from the GitHub release (`restic_<v>_linux_386.bz2`), verified
+  against the release's `SHA256SUMS`. The `< 0.16.0` branches in `Restore\*`/`Helper::checkBinaryVersion()` are now
+  unreachable with the test binaries but were left in place.
 
 ## Gotchas
 

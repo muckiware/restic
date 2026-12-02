@@ -24,6 +24,7 @@ use MuckiRestic\Library\Manage;
 use MuckiRestic\Library\Restore;
 use MuckiRestic\Entity\Result\ResultEntity;
 use MuckiRestic\Service\Helper;
+use MuckiRestic\Core\RepairTypes;
 use MuckiRestic\Entity\Result\ResticResponse\Snapshot;
 
 class IntegrationTest extends TestCase
@@ -67,35 +68,6 @@ class IntegrationTest extends TestCase
 //        $this->restoreClient->setRestoreItem();
     }
 
-    public function testIntegration015(): void
-    {
-        $this->createSetup(TestData::RESTIC_TEST_PATH_0_15);
-
-        $resultInit = $this->backupClient->createRepository(true);
-
-        $this->assertInstanceOf(ResultEntity::class, $resultInit, 'Result should be an instance of ResultEntity');
-        $this->assertIsString($resultInit->getCommandLine(), 'Command line should be a string');
-        $this->assertIsFloat($resultInit->getDuration(), 'Duration should be a float');
-        $this->assertSame('initialized', $resultInit->getResticResponse()->message_type, 'Repository should be initialized');
-        $this->assertIsString($resultInit->getResticResponse()->id, 'Repository id should be a string');
-        $this->assertSame(
-            $resultInit->getResticResponse()->repository,
-            TestData::REPOSITORY_TEST_PATH,
-            'Repository path should be '.TestData::REPOSITORY_TEST_PATH
-        );
-
-        $this->backupRepository();
-        $this->backupNextRepository();
-        $this->checkRepository();
-        $this->getSnapshots();
-        $totalSizeFirstRun = $this->getRepositoryStats();
-        $this->removeSnapshotById();
-        $this->executePrune($totalSizeFirstRun);
-        $this->removeSnapshots();
-        $this->createRestore();
-        $this->removeSnapshot();
-    }
-
     public function testIntegration016(): void
     {
         $this->createSetup(TestData::RESTIC_TEST_PATH_0_16);
@@ -116,6 +88,7 @@ class IntegrationTest extends TestCase
         $this->backupRepository();
         $this->backupNextRepository();
         $this->checkRepository();
+        $this->repairRepository();
         $this->getSnapshots();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
@@ -138,6 +111,7 @@ class IntegrationTest extends TestCase
         $this->backupRepository();
         $this->backupNextRepository();
         $this->checkRepository();
+        $this->repairRepository();
         $this->getSnapshots();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
@@ -160,6 +134,7 @@ class IntegrationTest extends TestCase
         $this->backupRepository();
         $this->backupNextRepository();
         $this->checkRepository();
+        $this->repairRepository();
         $this->getSnapshots();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
@@ -168,6 +143,71 @@ class IntegrationTest extends TestCase
         $this->createRestore();
         $this->removeSnapshot();
     }
+
+    public function testIntegration019(): void
+    {
+        $this->createSetup(TestData::RESTIC_TEST_PATH_0_19);
+
+        $resultInit = $this->backupClient->createRepository(true);
+
+        $this->assertInstanceOf(ResultEntity::class, $resultInit, 'Result should be an instance of ResultEntity');
+        $this->assertIsString($resultInit->getCommandLine(), 'Command line should be a string');
+        $this->assertIsFloat($resultInit->getDuration(), 'Duration should be a float');
+
+        $this->backupRepository();
+        $this->backupNextRepository();
+        $this->checkRepository();
+        $this->repairRepository();
+        $this->getSnapshots();
+        $totalSizeFirstRun = $this->getRepositoryStats();
+        $this->removeSnapshotById();
+        $this->executePrune($totalSizeFirstRun);
+        $this->removeSnapshots();
+        $this->createRestore();
+        $this->removeSnapshot();
+    }
+
+    public function testIntegration020(): void
+    {
+        $this->createSetup(TestData::RESTIC_TEST_PATH_0_20);
+
+        $resultInit = $this->backupClient->createRepository(true);
+
+        $this->assertInstanceOf(ResultEntity::class, $resultInit, 'Result should be an instance of ResultEntity');
+        $this->assertIsString($resultInit->getCommandLine(), 'Command line should be a string');
+        $this->assertIsFloat($resultInit->getDuration(), 'Duration should be a float');
+
+        $this->backupRepository();
+        $this->backupNextRepository();
+        $this->checkRepository();
+        $this->repairRepository();
+        $this->getSnapshots();
+        $totalSizeFirstRun = $this->getRepositoryStats();
+        $this->removeSnapshotById();
+        $this->executePrune($totalSizeFirstRun);
+        $this->removeSnapshots();
+        $this->createRestore();
+        $this->removeSnapshot();
+    }
+    public function repairRepository(): void
+    {
+        $this->manageClient->setRepairType(RepairTypes::INDEX);
+        $resultIndex = $this->manageClient->repairRepository();
+
+        $this->assertInstanceOf(ResultEntity::class, $resultIndex, 'Result should be an instance of ResultEntity');
+        $this->assertStringContainsString('repair', $resultIndex->getCommandLine());
+        $this->assertStringContainsString('index', $resultIndex->getCommandLine());
+        $this->assertIsString($resultIndex->getResticResponse(), 'Repair output should be plain text');
+
+        $this->manageClient->setRepairType(RepairTypes::SNAPSHOTS);
+        $this->manageClient->setRepairDryRun(true);
+        $resultSnapshots = $this->manageClient->repairRepository();
+        $this->manageClient->setRepairDryRun(false);
+
+        $this->assertInstanceOf(ResultEntity::class, $resultSnapshots, 'Result should be an instance of ResultEntity');
+        $this->assertStringContainsString('--dry-run', $resultSnapshots->getCommandLine());
+    }
+
     public function backupRepository(): void
     {
         TestHelper::createTextFiles(TestData::BACKUP_TEST_PATH, TestData::BACKUP_TEST_FILES);
