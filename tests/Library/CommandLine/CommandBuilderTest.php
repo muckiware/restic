@@ -112,6 +112,45 @@ class CommandBuilderTest extends TestCase
         ], BackupAmazonS3::getCommandLine($this->config()));
     }
 
+    public function testBackupWithExcludes(): void
+    {
+        $configuration = $this->config();
+        $configuration->setExcludes(['/host/var/lib/docker', '/host/var/cache']);
+
+        $this::assertSame([
+            self::BINARY,
+            '--repo='.self::REPO,
+            'backup',
+            '--json',
+            '--compression=auto',
+            '--host=shop01',
+            '--tag=nightly',
+            '--exclude=/host/var/lib/docker',
+            '--exclude=/host/var/cache',
+            '--',
+            '/srv/data',
+        ], Backup::getCommandLine($configuration));
+    }
+
+    public function testBackupAmazonS3WithExcludes(): void
+    {
+        $configuration = $this->config();
+        $configuration->setExcludes(['*.tmp']);
+
+        $this::assertSame([
+            self::BINARY,
+            '--repo='.self::ENDPOINT,
+            'backup',
+            '--json',
+            '--compression=auto',
+            '--host=shop01',
+            '--tag=nightly',
+            '--exclude=*.tmp',
+            '--',
+            '/srv/data',
+        ], BackupAmazonS3::getCommandLine($configuration));
+    }
+
     public function testCheck(): void
     {
         $this::assertSame(

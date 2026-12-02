@@ -54,6 +54,40 @@ class ConfigurationTest extends TestCase
         $this->assertTrue($result, 'Check input parameters by command Backup should return true');
     }
 
+    public function testExcludesAreEmptyByDefault(): void
+    {
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+
+        static::assertSame([], $configuration->getExcludes());
+    }
+
+    public function testAddExcludeAppendsToTheList(): void
+    {
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setExcludes(['/host/var/cache']);
+        $configuration->addExclude('/host/var/tmp');
+
+        static::assertSame(['/host/var/cache', '/host/var/tmp'], $configuration->getExcludes());
+    }
+
+    public function testOptionLikeExcludeIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Parameter excludes must not start with a dash');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setExcludes(['/host/var/cache', '--delete']);
+    }
+
+    public function testEmptyExcludeIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Parameter excludes must not be empty');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->addExclude('  ');
+    }
+
     protected function getCommandEntityParameters(): CommandEntity
     {
         $commandEntity = new CommandEntity();

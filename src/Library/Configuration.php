@@ -45,6 +45,12 @@ abstract class Configuration extends Client
      * @var array <string>
      */
     protected array $tags = [];
+
+    /**
+     * restic --exclude patterns of the backup command
+     * @var list<string>
+     */
+    protected array $excludes = [];
     protected bool $skipPrepareBackup=false;
     protected bool $compress=true;
     protected string $restoreItem = 'latest';
@@ -383,6 +389,38 @@ abstract class Configuration extends Client
     }
 
     /**
+     * @return list<string>
+     */
+    public function getExcludes(): array
+    {
+        return $this->excludes;
+    }
+
+    /**
+     * Replaces all exclude patterns. Each one becomes a --exclude option of
+     * the backup command, with restic's own pattern syntax.
+     *
+     * @param array<string> $excludes
+     * @throws InvalidConfigurationException
+     */
+    public function setExcludes(array $excludes): void
+    {
+        foreach ($excludes as $exclude) {
+            $this->assertValidExclude($exclude);
+        }
+        $this->excludes = array_values($excludes);
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function addExclude(string $exclude): void
+    {
+        $this->assertValidExclude($exclude);
+        $this->excludes[] = $exclude;
+    }
+
+    /**
      * @throws \Exception
      */
     public function checkInputParametersByCommand(Commands $commands): bool
@@ -519,6 +557,17 @@ abstract class Configuration extends Client
      *
      * @throws InvalidConfigurationException
      */
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private function assertValidExclude(string $exclude): void
+    {
+        if (trim($exclude) === '') {
+            throw InvalidConfigurationException::emptyValue('excludes');
+        }
+        $this->assertNotOptionLike('excludes', $exclude);
+    }
+
     private function assertNotOptionLike(string $parameter, ?string $value): void
     {
         if ($value !== null && str_starts_with($value, '-')) {

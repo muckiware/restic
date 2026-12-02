@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **`setExcludes()` / `addExclude()` / `getExcludes()`.** Exclude patterns for the
+  backup command. Each pattern is passed as its own `--exclude=` argument, so it stays a
+  single argv element. Empty patterns and patterns starting with a dash throw an
+  `InvalidConfigurationException`. Defaults to an empty list, which keeps the existing
+  behaviour. Applies to the local and the Amazon S3 variant.
+
 ## [1.6.1] - 2026-11-15
   - just an update trigger
 

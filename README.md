@@ -312,6 +312,18 @@ class BackupService
     }
 }
 ```
+### Exclude patterns
+`setExcludes(array $excludes)` replaces and `addExclude(string $exclude)` extends the list of exclude patterns of the backup. Each pattern becomes one `--exclude=` option of `restic backup` and uses restic's own pattern syntax (absolute paths, globs such as `*.tmp`). Empty patterns and patterns starting with a dash are rejected with an `InvalidConfigurationException`. The list is empty by default and applies to local and Amazon S3 repositories.
+
+```php
+$backupClient->setBackupPath('/host/var');
+$backupClient->setExcludes([
+    '/host/var/lib/docker',
+    '/host/var/cache',
+]);
+$backupClient->addExclude('/host/var/tmp');
+```
+
 ## Check the backup
 After the backup process, it makes sense to check the backup data. The method `$backupClient->checkBackup()` will return the object `ResultEntity`. The method `getOutput` of the object `ResultEntity` returns the output of the restic command simple as string. If an error occurs, an exception will be thrown.
 ### Example for local repository
