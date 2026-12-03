@@ -26,6 +26,8 @@ use MuckiRestic\Library\CommandLine\Commands\ForgetAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Init;
 use MuckiRestic\Library\CommandLine\Commands\InitAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\ListObjects;
+use MuckiRestic\Library\CommandLine\Commands\Ls;
+use MuckiRestic\Library\CommandLine\Commands\LsAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Prune;
 use MuckiRestic\Library\CommandLine\Commands\PruneAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Repair;
@@ -443,6 +445,68 @@ class CommandBuilderTest extends TestCase
             [self::BINARY, '--repo='.self::REPO, 'list'],
             ListObjects::getCommandLine($this->config())
         );
+    }
+
+    public function testLs(): void
+    {
+        $this::assertSame(
+            [self::BINARY, 'ls', '--repo='.self::REPO, '--json', '--', 'abc12345'],
+            Ls::getCommandLine($this->config())
+        );
+    }
+
+    public function testLsWithPathsAndRecursive(): void
+    {
+        $configuration = $this->config();
+        $configuration->setLsPaths(['/srv/data/media', '/srv/data/config']);
+        $configuration->setLsRecursive(true);
+
+        $this::assertSame(
+            [
+                self::BINARY, 'ls', '--repo='.self::REPO, '--json', '--recursive',
+                '--', 'abc12345', '/srv/data/media', '/srv/data/config'
+            ],
+            Ls::getCommandLine($configuration)
+        );
+    }
+
+    public function testLsAmazonS3(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSnapshotId('latest');
+
+        $this::assertSame(
+            [self::BINARY, 'ls', '--repo='.self::ENDPOINT, '--json', '--', 'latest'],
+            LsAmazonS3::getCommandLine($configuration)
+        );
+    }
+
+    public function testLsKeepsSecretsInEnv(): void
+    {
+        $configuration = $this->config();
+        $configuration->setAwsAccessKeyId('key-id');
+        $configuration->setAwsSecretAccessKey('key-secret');
+
+        $arguments = LsAmazonS3::getCommandLine($configuration);
+        $env = LsAmazonS3::getEnvParameters($configuration);
+
+        $this::assertNotContains('secret', $arguments);
+        $this::assertNotContains('key-secret', $arguments);
+        $this::assertSame('secret', $env['RESTIC_PASSWORD']);
+        $this::assertSame('key-secret', $env['AWS_SECRET_ACCESS_KEY']);
+        $this::assertSame('secret', Ls::getEnvParameters($configuration)['RESTIC_PASSWORD']);
+    }
+
+    public function testLsRejectsOptionLikePath(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->config()->setLsPaths(['--password-command=evil']);
+    }
+
+    public function testLsRejectsEmptyPath(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->config()->addLsPath('  ');
     }
 
     /**

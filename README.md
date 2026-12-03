@@ -120,6 +120,7 @@ class MyClass
 | executePrune()       | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Performance a clean up of old items after a remove command. Its saved hd space. |
 | getRepositoryStats() | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Get a list of statistic values of a specific repository                         |
 | repairRepository()   | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Runs `restic repair index\|packs\|snapshots`, selected by `setRepairType()`      |
+| listSnapshotFiles()  | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Lists files and directories of a snapshot (`restic ls --json`), see below       |
 
 ### MuckiRestic\Library\Restore::_[method]_;
 ```php
@@ -610,6 +611,51 @@ $manageClient->setRepairForget(true);
 $manageClient->repairRepository();
 ```
 For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `repairRepository()`, configured as in the other Amazon S3 examples.
+
+## List files in a snapshot
+`$manageClient->listSnapshotFiles()` runs [`restic ls --json`](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#listing-files-in-a-snapshot) for the snapshot set with `setSnapshotId()` – a snapshot id or `latest`. `getResticResponse()` returns a `MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles` object, `getOutput()` still contains the raw newline-delimited JSON of restic.
+
+| Option                          | restic             | Description                                                            |
+|:--------------------------------|:-------------------|:-----------------------------------------------------------------------|
+| `setSnapshotId(string)`         | `<snapshotID>`     | **required**, snapshot id or `latest`                                  |
+| `setLsPaths([...])` / `addLsPath()` | `[dir...]`     | limits the listing to these paths inside the snapshot (all if empty)   |
+| `setLsRecursive(true)`          | `--recursive`      | lists the given paths including all subdirectories                     |
+
+`SnapshotFiles` offers `getSnapshot()`, `getNodes()`, `getFiles()`, `getDirectories()`, `getNodesByType()` and `toArray()`. `toJson()` (or `json_encode()`, the class implements `JsonSerializable`) returns a JSON document with the same structure for all supported restic versions; the restic-internal fields `struct_type` and `message_type` are removed:
+
+```json
+{
+  "snapshot": {"id": "a7647c10fedd...", "short_id": "a7647c10", "time": "2026-12-02T19:29:33+01:00", "paths": ["/var/www/html/files"], "hostname": "shop01", "...": "..."},
+  "nodes": [
+    {"name": "files", "type": "dir", "path": "/var/www/html/files", "mode": 2147484141, "permissions": "drwxr-xr-x", "mtime": "...", "...": "..."},
+    {"name": "a.txt", "type": "file", "path": "/var/www/html/files/a.txt", "size": 2, "mode": 420, "permissions": "-rw-r--r--", "mtime": "...", "...": "..."}
+  ]
+}
+```
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Library\Manage;
+use MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles;
+
+$manageClient = Manage::create();
+$manageClient->setBinaryPath('/var/www/html/bin/restic_0.18.1_linux_386');
+$manageClient->setRepositoryPassword('1234');
+$manageClient->setRepositoryPath('./Repository');
+$manageClient->setSnapshotId('latest');
+$manageClient->setLsPaths(['/var/www/html/files/media']);
+$manageClient->setLsRecursive(true);
+
+/** @var SnapshotFiles $snapshotFiles */
+$snapshotFiles = $manageClient->listSnapshotFiles()->getResticResponse();
+
+$json = $snapshotFiles->toJson();
+foreach ($snapshotFiles->getFiles() as $file) {
+    echo $file['path'].' ('.$file['size'].' bytes)'.PHP_EOL;
+}
+```
+For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `listSnapshotFiles()`, configured as in the other Amazon S3 examples.
 
 ## Restore a backup
 You can restore a backup from a repository with the method `$restoreClient->restoreBackup()`. The method `restoreBackup` returns also the object `ResultEntity`. The method `getOutput` of the object `ResultEntity` returns the output of the restic command simple as string. If an error occurs, an exception will be thrown.<br>

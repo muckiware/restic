@@ -2,10 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
-## [1.7.0] - 2026-12-02
+## [1.7.0]
 
 ### Added
 
+- **`Manage::listSnapshotFiles()`.** Lists the files and directories of a snapshot with
+  `restic ls --json`. The snapshot is selected with `setSnapshotId()` (id or `latest`),
+  optionally limited with `setLsPaths()` / `addLsPath()` and `setLsRecursive()`
+  (`--recursive`). `getResticResponse()` returns the new entity
+  `MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles` with `getSnapshot()`,
+  `getNodes()`, `getFiles()`, `getDirectories()` and `toJson()` / `JsonSerializable` for a
+  version-independent JSON document (`{"snapshot": {...}, "nodes": [...]}`). Applies to the
+  local and the Amazon S3 variant.
 - **`setExcludes()` / `addExclude()` / `getExcludes()`.** Exclude patterns for the
   backup command. Each pattern is passed as its own `--exclude=` argument, so it stays a
   single argv element. Empty patterns and patterns starting with a dash throw an

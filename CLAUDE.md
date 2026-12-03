@@ -72,7 +72,7 @@ If the EIO errors reappear, check `ddev mutagen status` first; "not enabled" is 
 
 ### Current expected results
 
-With mutagen enabled: `phpunit_without_integration.xml` is green (132 tests), `phpunit.xml` reports 147 tests with
+With mutagen enabled: `phpunit_without_integration.xml` is green (145 tests), `phpunit.xml` reports 160 tests with
 **5 errors** — the `IntegrationAwsS3Test` cases (one per test binary) failing on `Missing required parameter awsS3Endpoint` because
 `.env.test` is empty locally. Fill it with real S3 credentials to run those.
 
@@ -156,6 +156,8 @@ restic changed its output across versions and the library branches on it:
   Don't "clean that up" into a uniform version check.
 - restic's `--json` output is **newline-delimited JSON, not a JSON document**. `OutputParser::fixJsonOutput()`
   wraps it into an array before decoding. Any new JSON-consuming parser needs the same treatment.
+- `Manage\*::listSnapshotFiles()` always passes `--json` and parses line by line with `LsResultParser`
+  (no version gate; restic ≥ 0.17 adds `message_type`, which is stripped together with `struct_type`).
 - `Manage\*::repairRepository()` rejects restic **< 0.16.0** (`Defaults::MIN_RESTIC_VERSION_REPAIR`) — `restic repair`
   does not exist in 0.15 (only `rebuild-index`). Its output is always returned as plain text.
 - Minimum supported restic version is 0.16.0 (README, since 1.7.0); the committed test binaries are 0.16.5, 0.17.3,

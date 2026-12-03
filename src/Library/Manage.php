@@ -54,6 +54,14 @@ class Manage extends Configuration
     }
 
     /**
+     * Lists the files and directories of a snapshot (`restic ls --json`), see setSnapshotId(), setLsPaths().
+     */
+    public function listSnapshotFiles(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        return $this->createFactoryInstance()->listSnapshotFiles($repositoryLocationTypes);
+    }
+
+    /**
      * Method to create an instance of BackupFactory and copy current configuration properties.
      *
      * @return ManageFactory

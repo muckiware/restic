@@ -122,6 +122,27 @@ class ConfigurationTest extends TestCase
         static::assertTrue($configuration->checkInputParametersByCommand(Commands::REPAIR));
     }
 
+    public function testLsRequiresSnapshotId(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Missing required parameter snapshotId');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->checkInputParametersByCommand(Commands::LS);
+    }
+
+    public function testLsPassesValidation(): void
+    {
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->setSnapshotId('latest');
+
+        static::assertTrue($configuration->checkInputParametersByCommand(Commands::LS));
+    }
+
     public function testOptionLikeRepairPackIdIsRejected(): void
     {
         $this->expectException(InvalidConfigurationException::class);

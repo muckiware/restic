@@ -25,6 +25,7 @@ use MuckiRestic\Exception\InvalidConfigurationException;
 use MuckiRestic\Service\Json;
 use MuckiRestic\Library\ManageInterface;
 use MuckiRestic\Service\Helper;
+use MuckiRestic\ResultParser\LsResultParser;
 
 class Local extends Configuration implements ManageInterface
 {
@@ -213,5 +214,38 @@ class Local extends Configuration implements ManageInterface
         }
 
         return $this->resultsExecution($process, false, true);
+    }
+
+    /**
+     * Runs `restic ls --json` for the snapshot set by setSnapshotId() (an id or `latest`),
+     * optionally limited to setLsPaths() and setLsRecursive().
+     * getResticResponse() returns a SnapshotFiles entity, use toJson() or json_encode() for a JSON string.
+     *
+     * @throws InvalidConfigurationException
+     * @throws \Exception
+     */
+    public function listSnapshotFiles(): ResultEntity
+    {
+        if(!$this->checkInputParametersByCommand(Commands::LS)) {
+            throw new InvalidConfigurationException('Invalid configuration');
+        }
+
+        $process = $this->createProcess(Commands::LS);
+        $process->run();
+
+        if (!$process->isSuccessful()) {
+            throw new ProcessFailedException($process);
+        }
+
+        $result = new ResultEntity();
+        $result->setCommandLine($process->getCommandLine());
+        $result->setStatus($process->getStatus());
+        $result->setStartTime($process->getStartTime());
+        $result->setEndTime($process->getLastOutputTime());
+        $result->setDuration();
+        $result->setResticResponse(LsResultParser::parseJsonOutput($process->getOutput()));
+        $result->setOutput($process->getOutput());
+
+        return $result;
     }
 }

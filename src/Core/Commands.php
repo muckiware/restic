@@ -39,4 +39,6 @@ enum Commands: string
     case STATS_AMAZON_S3 = 'StatsAmazonS3';
     case REPAIR = 'Repair';
     case REPAIR_AMAZON_S3 = 'RepairAmazonS3';
+    case LS = 'Ls';
+    case LS_AMAZON_S3 = 'LsAmazonS3';
 }

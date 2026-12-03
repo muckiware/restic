@@ -25,6 +25,7 @@ use MuckiRestic\Library\Restore;
 use MuckiRestic\Entity\Result\ResultEntity;
 use MuckiRestic\Service\Helper;
 use MuckiRestic\Entity\Result\ResticResponse\Snapshot;
+use MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles;
 use MuckiRestic\Core\RepositoryLocationTypes;
 use MuckiRestic\Environment\EnvironmentHelper;
 
@@ -105,6 +106,7 @@ class IntegrationAwsS3Test extends TestCase
         $this->backupNextRepository();
         $this->checkRepository();
         $this->getSnapshots();
+        $this->listSnapshotFiles();
         $this->removeSnapshotById();
         $this->removeSnapshots();
         $this->createRestore();
@@ -125,6 +127,7 @@ class IntegrationAwsS3Test extends TestCase
         $this->backupNextRepository();
         $this->checkRepository();
         $this->getSnapshots();
+        $this->listSnapshotFiles();
         $this->removeSnapshotById();
         $this->removeSnapshots();
         $this->createRestore();
@@ -145,6 +148,7 @@ class IntegrationAwsS3Test extends TestCase
         $this->backupNextRepository();
         $this->checkRepository();
         $this->getSnapshots();
+        $this->listSnapshotFiles();
         $this->removeSnapshotById();
         $this->removeSnapshots();
         $this->createRestore();
@@ -165,6 +169,7 @@ class IntegrationAwsS3Test extends TestCase
         $this->backupNextRepository();
         $this->checkRepository();
         $this->getSnapshots();
+        $this->listSnapshotFiles();
         $this->removeSnapshotById();
         $this->removeSnapshots();
         $this->createRestore();
@@ -185,6 +190,7 @@ class IntegrationAwsS3Test extends TestCase
         $this->backupNextRepository();
         $this->checkRepository();
         $this->getSnapshots();
+        $this->listSnapshotFiles();
         $this->removeSnapshotById();
         $this->removeSnapshots();
         $this->createRestore();
@@ -242,6 +248,27 @@ class IntegrationAwsS3Test extends TestCase
     }
 
     #[Depends('testBackupRepository')]
+    public function listSnapshotFiles(): void
+    {
+        $this->manageClient->setSnapshotId('latest');
+        $result = $this->manageClient->listSnapshotFiles(RepositoryLocationTypes::AWSS3);
+
+        /** @var SnapshotFiles $snapshotFiles */
+        $snapshotFiles = $result->getResticResponse();
+
+        $this->assertInstanceOf(ResultEntity::class, $result, 'Result should be an instance of ResultEntity');
+        $this->assertInstanceOf(SnapshotFiles::class, $snapshotFiles, 'Restic response should be SnapshotFiles');
+        $this->assertStringContainsString("'ls'", $result->getCommandLine());
+        $this->assertIsString($snapshotFiles->getSnapshot()['id'], 'Snapshot id should be a string');
+        $this->assertCount(count(TestData::NEXT_BACKUP_TEST_FILES), $snapshotFiles->getFiles(), 'Latest snapshot should contain all files of the second backup');
+        $this->assertNotEmpty($snapshotFiles->getDirectories(), 'Snapshot should contain directories');
+
+        $json = json_decode($snapshotFiles->toJson(), true);
+        $this->assertIsArray($json, 'toJson() should return valid JSON');
+        $this->assertSame($snapshotFiles->getSnapshot()['id'], $json['snapshot']['id']);
+        $this->assertCount(count($snapshotFiles->getNodes()), $json['nodes']);
+    }
+
     public function getSnapshots(): void
     {
         $resultCheck = $this->manageClient->getSnapshots(RepositoryLocationTypes::AWSS3);

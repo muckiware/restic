@@ -74,6 +74,13 @@ abstract class Configuration extends Client
     protected bool $repairReadAllPacks = false;
     protected bool $repairForget = false;
     protected bool $repairDryRun = false;
+
+    /**
+     * ls command parameters: paths inside the snapshot to limit the listing to
+     * @var list<string>
+     */
+    protected array $lsPaths = [];
+    protected bool $lsRecursive = false;
     protected ?string $snapshotId;
 
     /**
@@ -309,6 +316,53 @@ abstract class Configuration extends Client
     public function setNoLock(bool $noLock): void
     {
         $this->noLock = $noLock;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getLsPaths(): array
+    {
+        return $this->lsPaths;
+    }
+
+    /**
+     * Paths inside the snapshot passed to `restic ls`. An empty list lists the whole snapshot.
+     *
+     * @param array<string> $lsPaths
+     * @throws InvalidConfigurationException
+     */
+    public function setLsPaths(array $lsPaths): void
+    {
+        $this->lsPaths = [];
+        foreach ($lsPaths as $lsPath) {
+            $this->addLsPath($lsPath);
+        }
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function addLsPath(string $lsPath): void
+    {
+        if (trim($lsPath) === '') {
+            throw InvalidConfigurationException::emptyValue('lsPaths');
+        }
+        $this->assertNotOptionLike('lsPaths', $lsPath);
+        $this->lsPaths[] = $lsPath;
+    }
+
+    public function isLsRecursive(): bool
+    {
+        return $this->lsRecursive;
+    }
+
+    /**
+     * Adds `--recursive` to `restic ls`, so directories given by setLsPaths() are listed with all subdirectories.
+     */
+    public function setLsRecursive(bool $lsRecursive): void
+    {
+        $this->lsRecursive = $lsRecursive;
     }
 
     public function getRepairType(): ?RepairTypes
