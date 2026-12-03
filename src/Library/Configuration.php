@@ -81,6 +81,35 @@ abstract class Configuration extends Client
      */
     protected array $lsPaths = [];
     protected bool $lsRecursive = false;
+
+    /**
+     * find command parameters: patterns and snapshot filters
+     * @var list<string>
+     */
+    protected array $findPatterns = [];
+    protected bool $findIgnoreCase = false;
+    protected ?string $findOldest = null;
+    protected ?string $findNewest = null;
+
+    /**
+     * @var list<string>
+     */
+    protected array $findSnapshotIds = [];
+
+    /**
+     * @var list<string>
+     */
+    protected array $findHosts = [];
+
+    /**
+     * @var list<string>
+     */
+    protected array $findTags = [];
+
+    /**
+     * @var list<string>
+     */
+    protected array $findSnapshotPaths = [];
     protected ?string $snapshotId;
 
     /**
@@ -363,6 +392,160 @@ abstract class Configuration extends Client
     public function setLsRecursive(bool $lsRecursive): void
     {
         $this->lsRecursive = $lsRecursive;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindPatterns(): array
+    {
+        return $this->findPatterns;
+    }
+
+    /**
+     * Patterns passed to `restic find`, e.g. `*.json` or `/var/www/html/config.php`. At least one is required.
+     *
+     * @param array<string> $findPatterns
+     * @throws InvalidConfigurationException
+     */
+    public function setFindPatterns(array $findPatterns): void
+    {
+        $this->findPatterns = $this->createValueList('findPatterns', $findPatterns);
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function addFindPattern(string $findPattern): void
+    {
+        $this->assertNotEmptyOrOptionLike('findPatterns', $findPattern);
+        $this->findPatterns[] = $findPattern;
+    }
+
+    public function isFindIgnoreCase(): bool
+    {
+        return $this->findIgnoreCase;
+    }
+
+    /**
+     * Adds `--ignore-case` to `restic find`.
+     */
+    public function setFindIgnoreCase(bool $findIgnoreCase): void
+    {
+        $this->findIgnoreCase = $findIgnoreCase;
+    }
+
+    public function getFindOldest(): ?string
+    {
+        return $this->findOldest;
+    }
+
+    /**
+     * Oldest modification date/time of the matches (`--oldest`), e.g. `2026-01-01` or `2026-01-01 08:00`.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setFindOldest(?string $findOldest): void
+    {
+        if ($findOldest !== null) {
+            $this->assertNotEmptyOrOptionLike('findOldest', $findOldest);
+        }
+        $this->findOldest = $findOldest;
+    }
+
+    public function getFindNewest(): ?string
+    {
+        return $this->findNewest;
+    }
+
+    /**
+     * Newest modification date/time of the matches (`--newest`), e.g. `2026-12-31` or `2026-12-31 18:00`.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setFindNewest(?string $findNewest): void
+    {
+        if ($findNewest !== null) {
+            $this->assertNotEmptyOrOptionLike('findNewest', $findNewest);
+        }
+        $this->findNewest = $findNewest;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindSnapshotIds(): array
+    {
+        return $this->findSnapshotIds;
+    }
+
+    /**
+     * Limits `restic find` to these snapshots (`--snapshot`). An empty list searches all snapshots.
+     *
+     * @param array<string> $findSnapshotIds
+     * @throws InvalidConfigurationException
+     */
+    public function setFindSnapshotIds(array $findSnapshotIds): void
+    {
+        $this->findSnapshotIds = $this->createValueList('findSnapshotIds', $findSnapshotIds);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindHosts(): array
+    {
+        return $this->findHosts;
+    }
+
+    /**
+     * Only considers snapshots of these hosts (`--host`).
+     *
+     * @param array<string> $findHosts
+     * @throws InvalidConfigurationException
+     */
+    public function setFindHosts(array $findHosts): void
+    {
+        $this->findHosts = $this->createValueList('findHosts', $findHosts);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindTags(): array
+    {
+        return $this->findTags;
+    }
+
+    /**
+     * Only considers snapshots with these tags (`--tag`). One entry may hold a comma separated list,
+     * which restic reads as "all of these tags".
+     *
+     * @param array<string> $findTags
+     * @throws InvalidConfigurationException
+     */
+    public function setFindTags(array $findTags): void
+    {
+        $this->findTags = $this->createValueList('findTags', $findTags);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindSnapshotPaths(): array
+    {
+        return $this->findSnapshotPaths;
+    }
+
+    /**
+     * Only considers snapshots that include all of these (absolute) backup paths (`--path`).
+     *
+     * @param array<string> $findSnapshotPaths
+     * @throws InvalidConfigurationException
+     */
+    public function setFindSnapshotPaths(array $findSnapshotPaths): void
+    {
+        $this->findSnapshotPaths = $this->createValueList('findSnapshotPaths', $findSnapshotPaths);
     }
 
     public function getRepairType(): ?RepairTypes
@@ -719,6 +902,33 @@ abstract class Configuration extends Client
             throw InvalidConfigurationException::emptyValue('excludes');
         }
         $this->assertNotOptionLike('excludes', $exclude);
+    }
+
+    /**
+     * @param array<string> $values
+     * @return list<string>
+     * @throws InvalidConfigurationException
+     */
+    private function createValueList(string $parameter, array $values): array
+    {
+        $list = [];
+        foreach ($values as $value) {
+            $this->assertNotEmptyOrOptionLike($parameter, $value);
+            $list[] = $value;
+        }
+
+        return $list;
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private function assertNotEmptyOrOptionLike(string $parameter, string $value): void
+    {
+        if (trim($value) === '') {
+            throw InvalidConfigurationException::emptyValue($parameter);
+        }
+        $this->assertNotOptionLike($parameter, $value);
     }
 
     /**

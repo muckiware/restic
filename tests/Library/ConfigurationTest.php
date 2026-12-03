@@ -143,6 +143,27 @@ class ConfigurationTest extends TestCase
         static::assertTrue($configuration->checkInputParametersByCommand(Commands::LS));
     }
 
+    public function testFindRequiresPattern(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Missing required parameter findPatterns');
+
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->checkInputParametersByCommand(Commands::FIND);
+    }
+
+    public function testFindPassesValidation(): void
+    {
+        $configuration = $this->getMockForAbstractClass(Configuration::class);
+        $configuration->setRepositoryPassword('secret');
+        $configuration->setRepositoryPath('/srv/repo');
+        $configuration->setFindPatterns(['*.txt']);
+
+        static::assertTrue($configuration->checkInputParametersByCommand(Commands::FIND));
+    }
+
     public function testOptionLikeRepairPackIdIsRejected(): void
     {
         $this->expectException(InvalidConfigurationException::class);

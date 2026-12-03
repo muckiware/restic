@@ -121,6 +121,7 @@ class MyClass
 | getRepositoryStats() | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Get a list of statistic values of a specific repository                         |
 | repairRepository()   | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Runs `restic repair index\|packs\|snapshots`, selected by `setRepairType()`      |
 | listSnapshotFiles()  | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Lists files and directories of a snapshot (`restic ls --json`), see below       |
+| findFiles()          | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Finds files and directories in all snapshots (`restic find --json`), see below  |
 
 ### MuckiRestic\Library\Restore::_[method]_;
 ```php
@@ -656,6 +657,59 @@ foreach ($snapshotFiles->getFiles() as $file) {
 }
 ```
 For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `listSnapshotFiles()`, configured as in the other Amazon S3 examples.
+
+## Find files in snapshots
+`$manageClient->findFiles()` runs [`restic find --json`](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#finding-files-and-directories) with the patterns set by `setFindPatterns()` over all snapshots of the repository. `getResticResponse()` returns a `MuckiRestic\Entity\Result\ResticResponse\FoundFiles` object, `getOutput()` still contains the raw JSON of restic.
+
+| Option                                    | restic             | Description                                                                 |
+|:------------------------------------------|:-------------------|:----------------------------------------------------------------------------|
+| `setFindPatterns([...])` / `addFindPattern()` | `PATTERN...`   | **required**, file or directory names / glob patterns, e.g. `*.json`        |
+| `setFindIgnoreCase(true)`                 | `--ignore-case`    | case-insensitive matching                                                   |
+| `setFindOldest(string)`                   | `--oldest`         | oldest modification date/time of a match, e.g. `2026-01-01`                |
+| `setFindNewest(string)`                   | `--newest`         | newest modification date/time of a match, e.g. `2026-12-31 18:00`          |
+| `setFindSnapshotIds([...])`               | `--snapshot`       | only search these snapshots (all if empty)                                  |
+| `setFindHosts([...])`                     | `--host`           | only snapshots of these hosts                                               |
+| `setFindTags([...])`                      | `--tag`            | only snapshots with these tags, `'a,b'` means both tags                     |
+| `setFindSnapshotPaths([...])`             | `--path`           | only snapshots that include all of these (absolute) backup paths            |
+
+The find options are separate from the backup options (`setHostName()`, `setTags()`, `setSnapshotIds()`), so a client configured for backups does not silently filter the search. Searching for blob, tree or pack ids (`--blob`, `--tree`, `--pack`) is not supported.
+
+`FoundFiles` offers `getSnapshots()`, `getSnapshotIds()`, `getTotalHits()`, `hasMatches()`, `getMatches()` (all matches, each with its `snapshot` id), `getMatchesBySnapshotId()` (full or short id), `getPaths()` (distinct paths) and `toArray()`. `toJson()` (or `json_encode()`) returns the structure restic reports, identical for all supported restic versions. Snapshots without a match are not part of the result:
+
+```json
+[
+  {
+    "snapshot": "9be1ad874e33c331781eff906c2d3e49b76e543a6a4182ff0bb664d6f1f779e4",
+    "hits": 1,
+    "matches": [
+      {"path": "/var/www/html/files/config.json", "type": "file", "size": 2, "mode": 420, "permissions": "-rw-r--r--", "mtime": "...", "...": "..."}
+    ]
+  }
+]
+```
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Library\Manage;
+use MuckiRestic\Entity\Result\ResticResponse\FoundFiles;
+
+$manageClient = Manage::create();
+$manageClient->setBinaryPath('/var/www/html/bin/restic_0.18.1_linux_386');
+$manageClient->setRepositoryPassword('1234');
+$manageClient->setRepositoryPath('./Repository');
+$manageClient->setFindPatterns(['*.json', 'config.php']);
+$manageClient->setFindIgnoreCase(true);
+$manageClient->setFindOldest('2026-01-01');
+
+/** @var FoundFiles $foundFiles */
+$foundFiles = $manageClient->findFiles()->getResticResponse();
+
+foreach ($foundFiles->getMatches() as $match) {
+    echo $match['snapshot'].': '.$match['path'].PHP_EOL;
+}
+```
+For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `findFiles()`, configured as in the other Amazon S3 examples.
 
 ## Restore a backup
 You can restore a backup from a repository with the method `$restoreClient->restoreBackup()`. The method `restoreBackup` returns also the object `ResultEntity`. The method `getOutput` of the object `ResultEntity` returns the output of the restic command simple as string. If an error occurs, an exception will be thrown.<br>

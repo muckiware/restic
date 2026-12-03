@@ -27,6 +27,7 @@ use MuckiRestic\Service\Helper;
 use MuckiRestic\Core\RepairTypes;
 use MuckiRestic\Entity\Result\ResticResponse\Snapshot;
 use MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles;
+use MuckiRestic\Entity\Result\ResticResponse\FoundFiles;
 
 class IntegrationTest extends TestCase
 {
@@ -92,6 +93,7 @@ class IntegrationTest extends TestCase
         $this->repairRepository();
         $this->getSnapshots();
         $this->listSnapshotFiles();
+        $this->findFiles();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
         $this->executePrune($totalSizeFirstRun);
@@ -116,6 +118,7 @@ class IntegrationTest extends TestCase
         $this->repairRepository();
         $this->getSnapshots();
         $this->listSnapshotFiles();
+        $this->findFiles();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
         $this->executePrune($totalSizeFirstRun);
@@ -140,6 +143,7 @@ class IntegrationTest extends TestCase
         $this->repairRepository();
         $this->getSnapshots();
         $this->listSnapshotFiles();
+        $this->findFiles();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
         $this->executePrune($totalSizeFirstRun);
@@ -164,6 +168,7 @@ class IntegrationTest extends TestCase
         $this->repairRepository();
         $this->getSnapshots();
         $this->listSnapshotFiles();
+        $this->findFiles();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
         $this->executePrune($totalSizeFirstRun);
@@ -188,6 +193,7 @@ class IntegrationTest extends TestCase
         $this->repairRepository();
         $this->getSnapshots();
         $this->listSnapshotFiles();
+        $this->findFiles();
         $totalSizeFirstRun = $this->getRepositoryStats();
         $this->removeSnapshotById();
         $this->executePrune($totalSizeFirstRun);
@@ -285,6 +291,33 @@ class IntegrationTest extends TestCase
         $this->assertIsArray($json, 'toJson() should return valid JSON');
         $this->assertSame($snapshotFiles->getSnapshot()['id'], $json['snapshot']['id']);
         $this->assertCount(count($snapshotFiles->getNodes()), $json['nodes']);
+    }
+
+    public function findFiles(): void
+    {
+        $this->manageClient->setFindPatterns(['file1.txt', 'FILE5.TXT']);
+        $this->manageClient->setFindIgnoreCase(true);
+        $result = $this->manageClient->findFiles();
+        $this->manageClient->setFindIgnoreCase(false);
+
+        /** @var FoundFiles $foundFiles */
+        $foundFiles = $result->getResticResponse();
+
+        $this->assertInstanceOf(ResultEntity::class, $result, 'Result should be an instance of ResultEntity');
+        $this->assertInstanceOf(FoundFiles::class, $foundFiles, 'Restic response should be FoundFiles');
+        $this->assertStringContainsString("'find'", $result->getCommandLine());
+        $this->assertCount(2, $foundFiles->getSnapshots(), 'file1.txt is part of both snapshots');
+        $this->assertSame(3, $foundFiles->getTotalHits(), 'file1.txt twice, file5.txt only in the second snapshot');
+        $this->assertCount(2, $foundFiles->getPaths());
+
+        $this->manageClient->setFindPatterns(['does-not-exist.txt']);
+        $this->assertFalse($this->manageClient->findFiles()->getResticResponse()->hasMatches());
+
+        $this->manageClient->setFindPatterns(['FILE5.TXT']);
+        $this->assertFalse(
+            $this->manageClient->findFiles()->getResticResponse()->hasMatches(),
+            'Matching is case sensitive without setFindIgnoreCase()'
+        );
     }
 
     public function getSnapshots(): void

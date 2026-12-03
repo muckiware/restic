@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- **`Manage::findFiles()`.** Finds files and directories in all snapshots with
+  `restic find --json`. Patterns are set with `setFindPatterns()` / `addFindPattern()`
+  (required). Options: `setFindIgnoreCase()` (`--ignore-case`), `setFindOldest()` /
+  `setFindNewest()` (`--oldest` / `--newest`), and the snapshot filters
+  `setFindSnapshotIds()` (`--snapshot`), `setFindHosts()` (`--host`), `setFindTags()`
+  (`--tag`) and `setFindSnapshotPaths()` (`--path`). Empty and option-like values throw an
+  `InvalidConfigurationException`. `getResticResponse()` returns the new entity
+  `MuckiRestic\Entity\Result\ResticResponse\FoundFiles` with `getSnapshots()`,
+  `getMatches()`, `getMatchesBySnapshotId()`, `getPaths()`, `getTotalHits()`,
+  `hasMatches()` and `toJson()` / `JsonSerializable`. Applies to the local and the Amazon S3
+  variant.
 - **`Manage::listSnapshotFiles()`.** Lists the files and directories of a snapshot with
   `restic ls --json`. The snapshot is selected with `setSnapshotId()` (id or `latest`),
   optionally limited with `setLsPaths()` / `addLsPath()` and `setLsRecursive()`

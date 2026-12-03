@@ -11,6 +11,7 @@
  */
 namespace MuckiRestic\Test\Library\CommandLine;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use MuckiRestic\Core\RepairTypes;
@@ -21,6 +22,8 @@ use MuckiRestic\Library\CommandLine\Commands\Backup;
 use MuckiRestic\Library\CommandLine\Commands\BackupAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Check;
 use MuckiRestic\Library\CommandLine\Commands\CheckAmazonS3;
+use MuckiRestic\Library\CommandLine\Commands\Find;
+use MuckiRestic\Library\CommandLine\Commands\FindAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Forget;
 use MuckiRestic\Library\CommandLine\Commands\ForgetAmazonS3;
 use MuckiRestic\Library\CommandLine\Commands\Init;
@@ -507,6 +510,103 @@ class CommandBuilderTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
         $this->config()->addLsPath('  ');
+    }
+
+    public function testFind(): void
+    {
+        $configuration = $this->config();
+        $configuration->setFindPatterns(['*.json']);
+
+        $this::assertSame(
+            [self::BINARY, 'find', '--repo='.self::REPO, '--json', '--', '*.json'],
+            Find::getCommandLine($configuration)
+        );
+    }
+
+    public function testFindWithAllFilters(): void
+    {
+        $configuration = $this->config();
+        $configuration->setFindPatterns(['*.yml', 'config.php']);
+        $configuration->setFindIgnoreCase(true);
+        $configuration->setFindOldest('2026-01-01');
+        $configuration->setFindNewest('2026-12-31 18:00');
+        $configuration->setFindSnapshotIds(['abc12345', 'def67890']);
+        $configuration->setFindHosts(['shop01']);
+        $configuration->setFindTags(['daily,shop', 'weekly']);
+        $configuration->setFindSnapshotPaths(['/srv/data']);
+
+        $this::assertSame(
+            [
+                self::BINARY, 'find', '--repo='.self::REPO, '--json', '--ignore-case',
+                '--oldest=2026-01-01', '--newest=2026-12-31 18:00',
+                '--snapshot=abc12345', '--snapshot=def67890', '--host=shop01',
+                '--tag=daily,shop', '--tag=weekly', '--path=/srv/data',
+                '--', '*.yml', 'config.php'
+            ],
+            Find::getCommandLine($configuration)
+        );
+    }
+
+    public function testFindAmazonS3(): void
+    {
+        $configuration = $this->config();
+        $configuration->addFindPattern('*.txt');
+
+        $this::assertSame(
+            [self::BINARY, 'find', '--repo='.self::ENDPOINT, '--json', '--', '*.txt'],
+            FindAmazonS3::getCommandLine($configuration)
+        );
+    }
+
+    public function testFindKeepsSecretsInEnv(): void
+    {
+        $configuration = $this->config();
+        $configuration->setFindPatterns(['*.txt']);
+        $configuration->setAwsAccessKeyId('key-id');
+        $configuration->setAwsSecretAccessKey('key-secret');
+
+        $arguments = FindAmazonS3::getCommandLine($configuration);
+        $env = FindAmazonS3::getEnvParameters($configuration);
+
+        $this::assertNotContains('secret', $arguments);
+        $this::assertNotContains('key-secret', $arguments);
+        $this::assertSame('secret', $env['RESTIC_PASSWORD']);
+        $this::assertSame('key-secret', $env['AWS_SECRET_ACCESS_KEY']);
+        $this::assertSame('secret', Find::getEnvParameters($configuration)['RESTIC_PASSWORD']);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function invalidFindValueProvider(): array
+    {
+        return [
+            'option-like pattern' => ['setFindPatterns', '--password-command=evil'],
+            'empty pattern' => ['setFindPatterns', '  '],
+            'option-like snapshot' => ['setFindSnapshotIds', '-x'],
+            'option-like host' => ['setFindHosts', '--repo=/tmp'],
+            'empty tag' => ['setFindTags', ''],
+            'option-like path' => ['setFindSnapshotPaths', '--no-lock'],
+        ];
+    }
+
+    #[DataProvider('invalidFindValueProvider')]
+    public function testFindRejectsInvalidListValues(string $setter, string $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->config()->$setter([$value]);
+    }
+
+    public function testFindRejectsOptionLikeDate(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->config()->setFindOldest('--no-lock');
+    }
+
+    public function testFindRejectsEmptyPattern(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->config()->addFindPattern('');
     }
 
     /**

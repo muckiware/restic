@@ -41,4 +41,6 @@ enum Commands: string
     case REPAIR_AMAZON_S3 = 'RepairAmazonS3';
     case LS = 'Ls';
     case LS_AMAZON_S3 = 'LsAmazonS3';
+    case FIND = 'Find';
+    case FIND_AMAZON_S3 = 'FindAmazonS3';
 }

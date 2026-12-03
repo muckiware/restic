@@ -25,6 +25,7 @@ interface ManageInterface
     public function getRepositoryStats(): ResultEntity;
     public function repairRepository(): ResultEntity;
     public function listSnapshotFiles(): ResultEntity;
+    public function findFiles(): ResultEntity;
 
     public function resultsExecution(Process $process, bool $isJsonOutput, bool $skipVersionCheck=false): ResultEntity;
 }

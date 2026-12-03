@@ -62,6 +62,14 @@ class Manage extends Configuration
     }
 
     /**
+     * Finds files and directories in the snapshots (`restic find --json`), see setFindPatterns().
+     */
+    public function findFiles(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        return $this->createFactoryInstance()->findFiles($repositoryLocationTypes);
+    }
+
+    /**
      * Method to create an instance of BackupFactory and copy current configuration properties.
      *
      * @return ManageFactory
