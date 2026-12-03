@@ -39,6 +39,9 @@ abstract class Backup implements CommandLineInterface
         foreach ($configuration->getTags() as $tag) {
             $command[] = '--tag='.$tag;
         }
+        foreach ($configuration->getExcludes() as $exclude) {
+            $command[] = '--exclude='.$exclude;
+        }
 
         $command[] = '--';
         $command[] = (string) $configuration->getBackupPath();

@@ -14,7 +14,7 @@ PHP client for [restic](https://github.com/restic/restic) backup tool. This libr
 - PHP 8.1 or higher
 - Composer
 - Restic as binary or installed on the system, see https://restic.readthedocs.io/en/stable/020_installation.html
-- Restic version 0.15.0 or higher
+- Restic version 0.16.0 or higher (tested with 0.16.5, 0.17.3, 0.18.1, 0.19.1 and 0.20.0)
 - AWS account with S3 bucket, if you want to use Amazon S3 as external storage for the backup repository
 # Installation
 ```bash
@@ -119,6 +119,9 @@ class MyClass
 | removeSnapshotById() | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Removes a snapshot by specific snapshot id                                      |
 | executePrune()       | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Performance a clean up of old items after a remove command. Its saved hd space. |
 | getRepositoryStats() | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Get a list of statistic values of a specific repository                         |
+| repairRepository()   | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Runs `restic repair index\|packs\|snapshots`, selected by `setRepairType()`      |
+| listSnapshotFiles()  | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Lists files and directories of a snapshot (`restic ls --json`), see below       |
+| findFiles()          | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Finds files and directories in all snapshots (`restic find --json`), see below  |
 
 ### MuckiRestic\Library\Restore::_[method]_;
 ```php
@@ -312,6 +315,18 @@ class BackupService
     }
 }
 ```
+### Exclude patterns
+`setExcludes(array $excludes)` replaces and `addExclude(string $exclude)` extends the list of exclude patterns of the backup. Each pattern becomes one `--exclude=` option of `restic backup` and uses restic's own pattern syntax (absolute paths, globs such as `*.tmp`). Empty patterns and patterns starting with a dash are rejected with an `InvalidConfigurationException`. The list is empty by default and applies to local and Amazon S3 repositories.
+
+```php
+$backupClient->setBackupPath('/host/var');
+$backupClient->setExcludes([
+    '/host/var/lib/docker',
+    '/host/var/cache',
+]);
+$backupClient->addExclude('/host/var/tmp');
+```
+
 ## Check the backup
 After the backup process, it makes sense to check the backup data. The method `$backupClient->checkBackup()` will return the object `ResultEntity`. The method `getOutput` of the object `ResultEntity` returns the output of the restic command simple as string. If an error occurs, an exception will be thrown.
 ### Example for local repository
@@ -561,6 +576,141 @@ class ManageService
     }
 }
 ```
+## Repair a repository
+`$manageClient->repairRepository()` runs `restic repair`, which exists since restic 0.16.0; older binaries are rejected with an `InvalidConfigurationException` before restic is called. The subcommand is selected with `setRepairType()` and the enum `MuckiRestic\Core\RepairTypes`. The method returns a `ResultEntity`, `getOutput()` contains the plain text output of restic.
+
+| RepairTypes | restic command          | Description                | Options                                                                                  |
+|:------------|:------------------------|:---------------------------|:-----------------------------------------------------------------------------------------|
+| `INDEX`     | `restic repair index`     | Build a new index          | `setRepairReadAllPacks(true)` → `--read-all-packs`                                       |
+| `PACKS`     | `restic repair packs`     | Salvage damaged pack files | `setRepairPackIds([...])` – **required**, the pack ids reported by `restic check`        |
+| `SNAPSHOTS` | `restic repair snapshots` | Repair snapshots           | `setRepairForget(true)` → `--forget`, `setRepairDryRun(true)` → `--dry-run`, `setSnapshotIds([...])` limits the repair to these snapshots (all snapshots if empty) |
+
+Options are only passed to the subcommand that supports them.
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Library\Manage;
+use MuckiRestic\Core\RepairTypes;
+
+$manageClient = Manage::create();
+$manageClient->setBinaryPath('/var/www/html/bin/restic_0.18.1_linux_386');
+$manageClient->setRepositoryPassword('1234');
+$manageClient->setRepositoryPath('./Repository');
+
+// rebuild the index
+$manageClient->setRepairType(RepairTypes::INDEX);
+echo $manageClient->repairRepository()->getOutput();
+
+// salvage damaged packs, then repair the affected snapshots
+$manageClient->setRepairType(RepairTypes::PACKS);
+$manageClient->setRepairPackIds(['5ec0d1c8...']);
+$manageClient->repairRepository();
+
+$manageClient->setRepairType(RepairTypes::SNAPSHOTS);
+$manageClient->setRepairForget(true);
+$manageClient->repairRepository();
+```
+For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `repairRepository()`, configured as in the other Amazon S3 examples.
+
+## List files in a snapshot
+`$manageClient->listSnapshotFiles()` runs [`restic ls --json`](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#listing-files-in-a-snapshot) for the snapshot set with `setSnapshotId()` – a snapshot id or `latest`. `getResticResponse()` returns a `MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles` object, `getOutput()` still contains the raw newline-delimited JSON of restic.
+
+| Option                          | restic             | Description                                                            |
+|:--------------------------------|:-------------------|:-----------------------------------------------------------------------|
+| `setSnapshotId(string)`         | `<snapshotID>`     | **required**, snapshot id or `latest`                                  |
+| `setLsPaths([...])` / `addLsPath()` | `[dir...]`     | limits the listing to these paths inside the snapshot (all if empty)   |
+| `setLsRecursive(true)`          | `--recursive`      | lists the given paths including all subdirectories                     |
+
+`SnapshotFiles` offers `getSnapshot()`, `getNodes()`, `getFiles()`, `getDirectories()`, `getNodesByType()` and `toArray()`. `toJson()` (or `json_encode()`, the class implements `JsonSerializable`) returns a JSON document with the same structure for all supported restic versions; the restic-internal fields `struct_type` and `message_type` are removed:
+
+```json
+{
+  "snapshot": {"id": "a7647c10fedd...", "short_id": "a7647c10", "time": "2026-12-02T19:29:33+01:00", "paths": ["/var/www/html/files"], "hostname": "shop01", "...": "..."},
+  "nodes": [
+    {"name": "files", "type": "dir", "path": "/var/www/html/files", "mode": 2147484141, "permissions": "drwxr-xr-x", "mtime": "...", "...": "..."},
+    {"name": "a.txt", "type": "file", "path": "/var/www/html/files/a.txt", "size": 2, "mode": 420, "permissions": "-rw-r--r--", "mtime": "...", "...": "..."}
+  ]
+}
+```
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Library\Manage;
+use MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles;
+
+$manageClient = Manage::create();
+$manageClient->setBinaryPath('/var/www/html/bin/restic_0.18.1_linux_386');
+$manageClient->setRepositoryPassword('1234');
+$manageClient->setRepositoryPath('./Repository');
+$manageClient->setSnapshotId('latest');
+$manageClient->setLsPaths(['/var/www/html/files/media']);
+$manageClient->setLsRecursive(true);
+
+/** @var SnapshotFiles $snapshotFiles */
+$snapshotFiles = $manageClient->listSnapshotFiles()->getResticResponse();
+
+$json = $snapshotFiles->toJson();
+foreach ($snapshotFiles->getFiles() as $file) {
+    echo $file['path'].' ('.$file['size'].' bytes)'.PHP_EOL;
+}
+```
+For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `listSnapshotFiles()`, configured as in the other Amazon S3 examples.
+
+## Find files in snapshots
+`$manageClient->findFiles()` runs [`restic find --json`](https://restic.readthedocs.io/en/stable/045_working_with_repos.html#finding-files-and-directories) with the patterns set by `setFindPatterns()` over all snapshots of the repository. `getResticResponse()` returns a `MuckiRestic\Entity\Result\ResticResponse\FoundFiles` object, `getOutput()` still contains the raw JSON of restic.
+
+| Option                                    | restic             | Description                                                                 |
+|:------------------------------------------|:-------------------|:----------------------------------------------------------------------------|
+| `setFindPatterns([...])` / `addFindPattern()` | `PATTERN...`   | **required**, file or directory names / glob patterns, e.g. `*.json`        |
+| `setFindIgnoreCase(true)`                 | `--ignore-case`    | case-insensitive matching                                                   |
+| `setFindOldest(string)`                   | `--oldest`         | oldest modification date/time of a match, e.g. `2026-01-01`                |
+| `setFindNewest(string)`                   | `--newest`         | newest modification date/time of a match, e.g. `2026-12-31 18:00`          |
+| `setFindSnapshotIds([...])`               | `--snapshot`       | only search these snapshots (all if empty)                                  |
+| `setFindHosts([...])`                     | `--host`           | only snapshots of these hosts                                               |
+| `setFindTags([...])`                      | `--tag`            | only snapshots with these tags, `'a,b'` means both tags                     |
+| `setFindSnapshotPaths([...])`             | `--path`           | only snapshots that include all of these (absolute) backup paths            |
+
+The find options are separate from the backup options (`setHostName()`, `setTags()`, `setSnapshotIds()`), so a client configured for backups does not silently filter the search. Searching for blob, tree or pack ids (`--blob`, `--tree`, `--pack`) is not supported.
+
+`FoundFiles` offers `getSnapshots()`, `getSnapshotIds()`, `getTotalHits()`, `hasMatches()`, `getMatches()` (all matches, each with its `snapshot` id), `getMatchesBySnapshotId()` (full or short id), `getPaths()` (distinct paths) and `toArray()`. `toJson()` (or `json_encode()`) returns the structure restic reports, identical for all supported restic versions. Snapshots without a match are not part of the result:
+
+```json
+[
+  {
+    "snapshot": "9be1ad874e33c331781eff906c2d3e49b76e543a6a4182ff0bb664d6f1f779e4",
+    "hits": 1,
+    "matches": [
+      {"path": "/var/www/html/files/config.json", "type": "file", "size": 2, "mode": 420, "permissions": "-rw-r--r--", "mtime": "...", "...": "..."}
+    ]
+  }
+]
+```
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Library\Manage;
+use MuckiRestic\Entity\Result\ResticResponse\FoundFiles;
+
+$manageClient = Manage::create();
+$manageClient->setBinaryPath('/var/www/html/bin/restic_0.18.1_linux_386');
+$manageClient->setRepositoryPassword('1234');
+$manageClient->setRepositoryPath('./Repository');
+$manageClient->setFindPatterns(['*.json', 'config.php']);
+$manageClient->setFindIgnoreCase(true);
+$manageClient->setFindOldest('2026-01-01');
+
+/** @var FoundFiles $foundFiles */
+$foundFiles = $manageClient->findFiles()->getResticResponse();
+
+foreach ($foundFiles->getMatches() as $match) {
+    echo $match['snapshot'].': '.$match['path'].PHP_EOL;
+}
+```
+For Amazon S3 repositories pass `RepositoryLocationTypes::AWSS3` to `findFiles()`, configured as in the other Amazon S3 examples.
+
 ## Restore a backup
 You can restore a backup from a repository with the method `$restoreClient->restoreBackup()`. The method `restoreBackup` returns also the object `ResultEntity`. The method `getOutput` of the object `ResultEntity` returns the output of the restic command simple as string. If an error occurs, an exception will be thrown.<br>
 As default the method `restoreBackup` will restore the latest snapshot. Optionally you can set the snapshot hash with the method `setRestoreItem(string $snapshotHash)`. The snapshot hash you can get from the method `getSnapshots`.<br>

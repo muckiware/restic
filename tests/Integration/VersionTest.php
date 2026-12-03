@@ -36,6 +36,26 @@ class VersionTest extends TestCase
         $this->backupClient->setRepositoryPath(TestData::REPOSITORY_TEST_PATH);
     }
 
+    public function testGetResticVersion020(): void
+    {
+        $this->createSetup(TestData::RESTIC_TEST_PATH_0_20);
+        $resultVersion = $this->backupClient->getResticVersion();
+
+        $this->assertInstanceOf(ResultEntity::class, $resultVersion, 'Result should be an instance of ResultEntity');
+        $this->assertIsString($resultVersion->getOutput(), 'Output should be a string');
+        $this->assertSame('0.20.0', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.20.0');
+    }
+
+    public function testGetResticVersion019(): void
+    {
+        $this->createSetup(TestData::RESTIC_TEST_PATH_0_19);
+        $resultVersion = $this->backupClient->getResticVersion();
+
+        $this->assertInstanceOf(ResultEntity::class, $resultVersion, 'Result should be an instance of ResultEntity');
+        $this->assertIsString($resultVersion->getOutput(), 'Output should be a string');
+        $this->assertSame('0.19.1', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.19.1');
+    }
+
     public function testGetResticVersion018(): void
     {
         $this->createSetup(TestData::RESTIC_TEST_PATH_0_18);
@@ -43,7 +63,7 @@ class VersionTest extends TestCase
 
         $this->assertInstanceOf(ResultEntity::class, $resultVersion, 'Result should be an instance of ResultEntity');
         $this->assertIsString($resultVersion->getOutput(), 'Output should be a string');
-        $this->assertSame('0.18.0', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.18.0');
+        $this->assertSame('0.18.1', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.18.1');
     }
 
     public function testGetResticVersion017(): void
@@ -66,23 +86,4 @@ class VersionTest extends TestCase
         $this->assertSame('0.16.5', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.16.5');
     }
 
-    public function testGetResticVersion015(): void
-    {
-        $this->createSetup(TestData::RESTIC_TEST_PATH_0_15);
-        $resultVersion = $this->backupClient->getResticVersion();
-
-        $this->assertInstanceOf(ResultEntity::class, $resultVersion, 'Result should be an instance of ResultEntity');
-        $this->assertIsString($resultVersion->getOutput(), 'Output should be a string');
-        $this->assertSame('0.15.2', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.15.2');
-    }
-
-    public function testGetResticVersion014(): void
-    {
-        $this->createSetup(TestData::RESTIC_TEST_PATH_0_14);
-        $resultVersion = $this->backupClient->getResticVersion();
-
-        $this->assertInstanceOf(ResultEntity::class, $resultVersion, 'Result should be an instance of ResultEntity');
-        $this->assertIsString($resultVersion->getOutput(), 'Output should be a string');
-        $this->assertSame('0.14.0', $resultVersion->getResticResponse()->getVersion(), 'Expected version should be 0.14.0');
-    }
 }

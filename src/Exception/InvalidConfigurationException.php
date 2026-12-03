@@ -52,6 +52,21 @@ class InvalidConfigurationException extends Exception
         ));
     }
 
+    public static function unsupportedResticVersion(string $command, string $minVersion, string $currentVersion): self
+    {
+        return new self(sprintf(
+            'The command %s requires restic %s or newer, the configured binary is %s',
+            $command,
+            $minVersion,
+            $currentVersion
+        ));
+    }
+
+    public static function emptyValue(string $parameter): self
+    {
+        return new self(sprintf('Parameter %s must not be empty', $parameter));
+    }
+
     public static function optionLikeValue(string $parameter, string $value): self
     {
         return new self(sprintf(

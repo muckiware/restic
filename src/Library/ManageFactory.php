@@ -67,6 +67,30 @@ class ManageFactory extends Configuration
         return $this->createClassByName($className, $method)->$method();
     }
 
+    public function repairRepository(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        $className = 'MuckiRestic\Library\Manage\\'.$repositoryLocationTypes->value;
+        $method = 'repairRepository';
+
+        return $this->createClassByName($className, $method)->$method();
+    }
+
+    public function listSnapshotFiles(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        $className = 'MuckiRestic\Library\Manage\\'.$repositoryLocationTypes->value;
+        $method = 'listSnapshotFiles';
+
+        return $this->createClassByName($className, $method)->$method();
+    }
+
+    public function findFiles(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        $className = 'MuckiRestic\Library\Manage\\'.$repositoryLocationTypes->value;
+        $method = 'findFiles';
+
+        return $this->createClassByName($className, $method)->$method();
+    }
+
     /**
      * @throws InvalidRepLocationException
      */

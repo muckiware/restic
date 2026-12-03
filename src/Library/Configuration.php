@@ -18,6 +18,7 @@ use MuckiRestic\Client;
 use MuckiRestic\Core\CommandParameterConfiguration;
 use MuckiRestic\Exception\InvalidConfigurationException;
 use MuckiRestic\Core\Commands;
+use MuckiRestic\Core\RepairTypes;
 use MuckiRestic\Library\CommandLine\CommandLineFactory;
 
 abstract class Configuration extends Client
@@ -45,6 +46,12 @@ abstract class Configuration extends Client
      * @var array <string>
      */
     protected array $tags = [];
+
+    /**
+     * restic --exclude patterns of the backup command
+     * @var list<string>
+     */
+    protected array $excludes = [];
     protected bool $skipPrepareBackup=false;
     protected bool $compress=true;
     protected string $restoreItem = 'latest';
@@ -53,6 +60,56 @@ abstract class Configuration extends Client
     protected bool $jsonOutput = true;
     protected bool $checkReadData = true;
     protected bool $noLock = false;
+
+    /**
+     * repair command parameters
+     */
+    protected ?RepairTypes $repairType = null;
+
+    /**
+     * pack ids for `restic repair packs`, at least one is required by restic
+     * @var list<string>
+     */
+    protected array $repairPackIds = [];
+    protected bool $repairReadAllPacks = false;
+    protected bool $repairForget = false;
+    protected bool $repairDryRun = false;
+
+    /**
+     * ls command parameters: paths inside the snapshot to limit the listing to
+     * @var list<string>
+     */
+    protected array $lsPaths = [];
+    protected bool $lsRecursive = false;
+
+    /**
+     * find command parameters: patterns and snapshot filters
+     * @var list<string>
+     */
+    protected array $findPatterns = [];
+    protected bool $findIgnoreCase = false;
+    protected ?string $findOldest = null;
+    protected ?string $findNewest = null;
+
+    /**
+     * @var list<string>
+     */
+    protected array $findSnapshotIds = [];
+
+    /**
+     * @var list<string>
+     */
+    protected array $findHosts = [];
+
+    /**
+     * @var list<string>
+     */
+    protected array $findTags = [];
+
+    /**
+     * @var list<string>
+     */
+    protected array $findSnapshotPaths = [];
     protected ?string $snapshotId;
 
     /**
@@ -290,6 +347,281 @@ abstract class Configuration extends Client
         $this->noLock = $noLock;
     }
 
+    /**
+     * @return list<string>
+     */
+    public function getLsPaths(): array
+    {
+        return $this->lsPaths;
+    }
+
+    /**
+     * Paths inside the snapshot passed to `restic ls`. An empty list lists the whole snapshot.
+     *
+     * @param array<string> $lsPaths
+     * @throws InvalidConfigurationException
+     */
+    public function setLsPaths(array $lsPaths): void
+    {
+        $this->lsPaths = [];
+        foreach ($lsPaths as $lsPath) {
+            $this->addLsPath($lsPath);
+        }
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function addLsPath(string $lsPath): void
+    {
+        if (trim($lsPath) === '') {
+            throw InvalidConfigurationException::emptyValue('lsPaths');
+        }
+        $this->assertNotOptionLike('lsPaths', $lsPath);
+        $this->lsPaths[] = $lsPath;
+    }
+
+    public function isLsRecursive(): bool
+    {
+        return $this->lsRecursive;
+    }
+
+    /**
+     * Adds `--recursive` to `restic ls`, so directories given by setLsPaths() are listed with all subdirectories.
+     */
+    public function setLsRecursive(bool $lsRecursive): void
+    {
+        $this->lsRecursive = $lsRecursive;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindPatterns(): array
+    {
+        return $this->findPatterns;
+    }
+
+    /**
+     * Patterns passed to `restic find`, e.g. `*.json` or `/var/www/html/config.php`. At least one is required.
+     *
+     * @param array<string> $findPatterns
+     * @throws InvalidConfigurationException
+     */
+    public function setFindPatterns(array $findPatterns): void
+    {
+        $this->findPatterns = $this->createValueList('findPatterns', $findPatterns);
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function addFindPattern(string $findPattern): void
+    {
+        $this->assertNotEmptyOrOptionLike('findPatterns', $findPattern);
+        $this->findPatterns[] = $findPattern;
+    }
+
+    public function isFindIgnoreCase(): bool
+    {
+        return $this->findIgnoreCase;
+    }
+
+    /**
+     * Adds `--ignore-case` to `restic find`.
+     */
+    public function setFindIgnoreCase(bool $findIgnoreCase): void
+    {
+        $this->findIgnoreCase = $findIgnoreCase;
+    }
+
+    public function getFindOldest(): ?string
+    {
+        return $this->findOldest;
+    }
+
+    /**
+     * Oldest modification date/time of the matches (`--oldest`), e.g. `2026-01-01` or `2026-01-01 08:00`.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setFindOldest(?string $findOldest): void
+    {
+        if ($findOldest !== null) {
+            $this->assertNotEmptyOrOptionLike('findOldest', $findOldest);
+        }
+        $this->findOldest = $findOldest;
+    }
+
+    public function getFindNewest(): ?string
+    {
+        return $this->findNewest;
+    }
+
+    /**
+     * Newest modification date/time of the matches (`--newest`), e.g. `2026-12-31` or `2026-12-31 18:00`.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setFindNewest(?string $findNewest): void
+    {
+        if ($findNewest !== null) {
+            $this->assertNotEmptyOrOptionLike('findNewest', $findNewest);
+        }
+        $this->findNewest = $findNewest;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindSnapshotIds(): array
+    {
+        return $this->findSnapshotIds;
+    }
+
+    /**
+     * Limits `restic find` to these snapshots (`--snapshot`). An empty list searches all snapshots.
+     *
+     * @param array<string> $findSnapshotIds
+     * @throws InvalidConfigurationException
+     */
+    public function setFindSnapshotIds(array $findSnapshotIds): void
+    {
+        $this->findSnapshotIds = $this->createValueList('findSnapshotIds', $findSnapshotIds);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindHosts(): array
+    {
+        return $this->findHosts;
+    }
+
+    /**
+     * Only considers snapshots of these hosts (`--host`).
+     *
+     * @param array<string> $findHosts
+     * @throws InvalidConfigurationException
+     */
+    public function setFindHosts(array $findHosts): void
+    {
+        $this->findHosts = $this->createValueList('findHosts', $findHosts);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindTags(): array
+    {
+        return $this->findTags;
+    }
+
+    /**
+     * Only considers snapshots with these tags (`--tag`). One entry may hold a comma separated list,
+     * which restic reads as "all of these tags".
+     *
+     * @param array<string> $findTags
+     * @throws InvalidConfigurationException
+     */
+    public function setFindTags(array $findTags): void
+    {
+        $this->findTags = $this->createValueList('findTags', $findTags);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getFindSnapshotPaths(): array
+    {
+        return $this->findSnapshotPaths;
+    }
+
+    /**
+     * Only considers snapshots that include all of these (absolute) backup paths (`--path`).
+     *
+     * @param array<string> $findSnapshotPaths
+     * @throws InvalidConfigurationException
+     */
+    public function setFindSnapshotPaths(array $findSnapshotPaths): void
+    {
+        $this->findSnapshotPaths = $this->createValueList('findSnapshotPaths', $findSnapshotPaths);
+    }
+
+    public function getRepairType(): ?RepairTypes
+    {
+        return $this->repairType;
+    }
+
+    public function setRepairType(?RepairTypes $repairType): void
+    {
+        $this->repairType = $repairType;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getRepairPackIds(): array
+    {
+        return $this->repairPackIds;
+    }
+
+    /**
+     * Pack ids passed to `restic repair packs`, as reported by `restic check`.
+     *
+     * @param array<string> $repairPackIds
+     * @throws InvalidConfigurationException
+     */
+    public function setRepairPackIds(array $repairPackIds): void
+    {
+        foreach ($repairPackIds as $repairPackId) {
+            if (trim($repairPackId) === '') {
+                throw InvalidConfigurationException::emptyValue('repairPackIds');
+            }
+            $this->assertNotOptionLike('repairPackIds', $repairPackId);
+        }
+        $this->repairPackIds = array_values($repairPackIds);
+    }
+
+    /**
+     * Only used by `restic repair index`: read all pack files to rebuild the index from scratch.
+     */
+    public function isRepairReadAllPacks(): bool
+    {
+        return $this->repairReadAllPacks;
+    }
+
+    public function setRepairReadAllPacks(bool $repairReadAllPacks): void
+    {
+        $this->repairReadAllPacks = $repairReadAllPacks;
+    }
+
+    /**
+     * Only used by `restic repair snapshots`: remove the original snapshots after creating new ones.
+     */
+    public function isRepairForget(): bool
+    {
+        return $this->repairForget;
+    }
+
+    public function setRepairForget(bool $repairForget): void
+    {
+        $this->repairForget = $repairForget;
+    }
+
+    /**
+     * Only used by `restic repair snapshots`: just print what would be done.
+     */
+    public function isRepairDryRun(): bool
+    {
+        return $this->repairDryRun;
+    }
+
+    public function setRepairDryRun(bool $repairDryRun): void
+    {
+        $this->repairDryRun = $repairDryRun;
+    }
+
     public function getSnapshotId(): ?string
     {
         return $this->snapshotId;
@@ -383,6 +715,38 @@ abstract class Configuration extends Client
     }
 
     /**
+     * @return list<string>
+     */
+    public function getExcludes(): array
+    {
+        return $this->excludes;
+    }
+
+    /**
+     * Replaces all exclude patterns. Each one becomes a --exclude option of
+     * the backup command, with restic's own pattern syntax.
+     *
+     * @param array<string> $excludes
+     * @throws InvalidConfigurationException
+     */
+    public function setExcludes(array $excludes): void
+    {
+        foreach ($excludes as $exclude) {
+            $this->assertValidExclude($exclude);
+        }
+        $this->excludes = array_values($excludes);
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    public function addExclude(string $exclude): void
+    {
+        $this->assertValidExclude($exclude);
+        $this->excludes[] = $exclude;
+    }
+
+    /**
      * @throws \Exception
      */
     public function checkInputParametersByCommand(Commands $commands): bool
@@ -406,6 +770,8 @@ abstract class Configuration extends Client
         if($this->repositoryPath && $this->backupPath && $this->repositoryPath === $this->backupPath) {
             throw new InvalidConfigurationException('Repository path and backup path should not be the same');
         }
+
+        $this->assertRepairPackIdsForPacksRepair($commands);
 
         return true;
     }
@@ -512,6 +878,57 @@ abstract class Configuration extends Client
     public function setAwsS3BucketName(?string $awsS3BucketName): void
     {
         $this->awsS3BucketName = $awsS3BucketName;
+    }
+
+    /**
+     * `restic repair packs` needs at least one pack id.
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertRepairPackIdsForPacksRepair(Commands $commands): void
+    {
+        $isRepairCommand = $commands === Commands::REPAIR || $commands === Commands::REPAIR_AMAZON_S3;
+        if ($isRepairCommand && $this->repairType === RepairTypes::PACKS && $this->repairPackIds === []) {
+            throw new InvalidConfigurationException('Missing required parameter repairPackIds');
+        }
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private function assertValidExclude(string $exclude): void
+    {
+        if (trim($exclude) === '') {
+            throw InvalidConfigurationException::emptyValue('excludes');
+        }
+        $this->assertNotOptionLike('excludes', $exclude);
+    }
+
+    /**
+     * @param array<string> $values
+     * @return list<string>
+     * @throws InvalidConfigurationException
+     */
+    private function createValueList(string $parameter, array $values): array
+    {
+        $list = [];
+        foreach ($values as $value) {
+            $this->assertNotEmptyOrOptionLike($parameter, $value);
+            $list[] = $value;
+        }
+
+        return $list;
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private function assertNotEmptyOrOptionLike(string $parameter, string $value): void
+    {
+        if (trim($value) === '') {
+            throw InvalidConfigurationException::emptyValue($parameter);
+        }
+        $this->assertNotOptionLike($parameter, $value);
     }
 
     /**

@@ -37,7 +37,7 @@ class BackupTest extends TestCase
     public function testCheckCreateBackup(): void
     {
         $backupFactory = new BackupFactory();
-        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_15);
+        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_16);
         $backupFactory->setRepositoryPassword(TestData::REPOSITORY_TEST_PASSWORD);
         $backupFactory->setRepositoryPath(TestData::REPOSITORY_TEST_PATH);
         $backupFactory->setBackupPath(TestData::BACKUP_TEST_PATH);
@@ -54,7 +54,7 @@ class BackupTest extends TestCase
         $this->expectExceptionMessage('Missing required parameter backupPath');
 
         $backupFactory = new BackupFactory();
-        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_15);
+        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_16);
         $backupFactory->setRepositoryPassword(TestData::REPOSITORY_TEST_PASSWORD);
         $backupFactory->setRepositoryPath(TestData::REPOSITORY_TEST_PATH);
 //        $backupFactory->setBackupPath(TestData::BACKUP_TEST_PATH);
@@ -70,7 +70,7 @@ class BackupTest extends TestCase
         $this->expectExceptionMessage('Missing required parameter repositoryPath');
 
         $backupFactory = new BackupFactory();
-        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_15);
+        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_16);
         $backupFactory->setRepositoryPassword(TestData::REPOSITORY_TEST_PASSWORD);
 //        $backupFactory->setRepositoryPath(TestData::REPOSITORY_TEST_PATH);
         $backupFactory->setBackupPath(TestData::BACKUP_TEST_PATH);
@@ -86,7 +86,7 @@ class BackupTest extends TestCase
         $this->expectExceptionMessage('Missing required parameter repositoryPassword');
 
         $backupFactory = new BackupFactory();
-        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_15);
+        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_16);
 //        $backupFactory->setRepositoryPassword(TestData::REPOSITORY_TEST_PASSWORD);
         $backupFactory->setRepositoryPath(TestData::REPOSITORY_TEST_PATH);
         $backupFactory->setBackupPath(TestData::BACKUP_TEST_PATH);
@@ -121,7 +121,7 @@ class BackupTest extends TestCase
         $this->expectExceptionMessageMatches('/restic/');
 
         $backupFactory = new BackupFactory();
-//        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_15);
+//        $backupFactory->setBinaryPath(TestData::RESTIC_TEST_PATH_0_16);
         $backupFactory->setRepositoryPassword(TestData::REPOSITORY_TEST_PASSWORD);
         $backupFactory->setRepositoryPath(TestData::REPOSITORY_TEST_PATH);
         $backupFactory->setBackupPath(TestData::BACKUP_TEST_PATH);

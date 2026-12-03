@@ -2,6 +2,49 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.7.0]
+
+### Added
+
+- **`Manage::findFiles()`.** Finds files and directories in all snapshots with
+  `restic find --json`. Patterns are set with `setFindPatterns()` / `addFindPattern()`
+  (required). Options: `setFindIgnoreCase()` (`--ignore-case`), `setFindOldest()` /
+  `setFindNewest()` (`--oldest` / `--newest`), and the snapshot filters
+  `setFindSnapshotIds()` (`--snapshot`), `setFindHosts()` (`--host`), `setFindTags()`
+  (`--tag`) and `setFindSnapshotPaths()` (`--path`). Empty and option-like values throw an
+  `InvalidConfigurationException`. `getResticResponse()` returns the new entity
+  `MuckiRestic\Entity\Result\ResticResponse\FoundFiles` with `getSnapshots()`,
+  `getMatches()`, `getMatchesBySnapshotId()`, `getPaths()`, `getTotalHits()`,
+  `hasMatches()` and `toJson()` / `JsonSerializable`. Applies to the local and the Amazon S3
+  variant.
+- **`Manage::listSnapshotFiles()`.** Lists the files and directories of a snapshot with
+  `restic ls --json`. The snapshot is selected with `setSnapshotId()` (id or `latest`),
+  optionally limited with `setLsPaths()` / `addLsPath()` and `setLsRecursive()`
+  (`--recursive`). `getResticResponse()` returns the new entity
+  `MuckiRestic\Entity\Result\ResticResponse\SnapshotFiles` with `getSnapshot()`,
+  `getNodes()`, `getFiles()`, `getDirectories()` and `toJson()` / `JsonSerializable` for a
+  version-independent JSON document (`{"snapshot": {...}, "nodes": [...]}`). Applies to the
+  local and the Amazon S3 variant.
+- **`setExcludes()` / `addExclude()` / `getExcludes()`.** Exclude patterns for the
+  backup command. Each pattern is passed as its own `--exclude=` argument, so it stays a
+  single argv element. Empty patterns and patterns starting with a dash throw an
+  `InvalidConfigurationException`. Defaults to an empty list, which keeps the existing
+  behaviour. Applies to the local and the Amazon S3 variant.
+- **`Manage::repairRepository()`.** Runs `restic repair index|packs|snapshots`, selected
+  with `setRepairType()` and the new enum `MuckiRestic\Core\RepairTypes`. Options:
+  `setRepairReadAllPacks()` (`--read-all-packs`, index), `setRepairPackIds()` (required for
+  packs), `setRepairForget()` / `setRepairDryRun()` (`--forget` / `--dry-run`, snapshots,
+  limited to `setSnapshotIds()` if set). Requires restic 0.16.0 or newer, older binaries
+  throw an `InvalidConfigurationException`. Applies to the local and the Amazon S3 variant.
+- Test binaries and integration tests for restic **0.18.1** (replaces 0.18.0), **0.19.1** and **0.20.0**.
+
+### Removed
+
+- **Support for restic 0.14 and 0.15.** The minimum supported restic version is now
+  **0.16.0**. The test binaries `restic_0.14.0_linux_386` and `restic_0.15.2_linux_386`
+  and their tests were removed, CI no longer runs against them.
+- Test binary `restic_0.18.0_linux_386`. The 0.18 series is tested with 0.18.1 only.
+
 ## [1.6.1] - 2026-11-15
   - just an update trigger
 

@@ -48,6 +48,27 @@ class Manage extends Configuration
         return $this->createFactoryInstance()->getRepositoryStats($repositoryLocationTypes);
     }
 
+    public function repairRepository(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        return $this->createFactoryInstance()->repairRepository($repositoryLocationTypes);
+    }
+
+    /**
+     * Lists the files and directories of a snapshot (`restic ls --json`), see setSnapshotId(), setLsPaths().
+     */
+    public function listSnapshotFiles(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        return $this->createFactoryInstance()->listSnapshotFiles($repositoryLocationTypes);
+    }
+
+    /**
+     * Finds files and directories in the snapshots (`restic find --json`), see setFindPatterns().
+     */
+    public function findFiles(RepositoryLocationTypes $repositoryLocationTypes=RepositoryLocationTypes::LOCAL): ResultEntity
+    {
+        return $this->createFactoryInstance()->findFiles($repositoryLocationTypes);
+    }
+
     /**
      * Method to create an instance of BackupFactory and copy current configuration properties.
      *

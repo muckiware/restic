@@ -17,4 +17,5 @@ class Defaults
     const RESTIC_VERSION_TEXT_PATTERN = '/\b\d+\.\d+\.\d+\b/';
     const GO_VERSION_TEXT_PATTERN = '/go(\d+\.\d+\.\d+)/';
     const MAXIMUM_RESTIC_PARAMETER_LENGTH = 255;
+    const MIN_RESTIC_VERSION_REPAIR = '0.16.0';
 }
