@@ -72,9 +72,10 @@ If the EIO errors reappear, check `ddev mutagen status` first; "not enabled" is 
 
 ### Current expected results
 
-With mutagen enabled: `phpunit_without_integration.xml` is green (165 tests), `phpunit.xml` reports 180 tests with
-**5 errors** — the `IntegrationAwsS3Test` cases (one per test binary) failing on `Missing required parameter awsS3Endpoint` because
-`.env.test` is empty locally. Fill it with real S3 credentials to run those.
+With mutagen enabled: `phpunit_without_integration.xml` is green (165 tests), `phpunit.xml` reports 180 tests,
+OK with **5 skipped** — the `IntegrationAwsS3Test` cases (one per test binary) call `markTestSkipped()` when any of
+the five `AWS_*` variables is empty, which is the case locally. Fill `.env.test` with real S3 credentials to run them
+(use a dedicated bucket, see Gotchas). Caveat: if the CI secrets go missing, these tests now skip instead of failing.
 
 `composer run-script phpstan` currently reports no errors locally. Older `aws/aws-sdk-php` versions flagged
 `Backup/AmazonS3.php` (`string|null` passed to `S3Client::listObjectsV2()`/`deleteObjects()`); `composer.lock` is

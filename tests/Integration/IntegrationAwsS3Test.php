@@ -36,8 +36,30 @@ class IntegrationAwsS3Test extends TestCase
     protected Manage $manageClient;
     protected Restore $restoreClient;
 
+    private const REQUIRED_AWS_VARIABLES = [
+        'AWS_REGION',
+        'AWS_ENDPOINT_URL',
+        'AWS_S3_BUCKET_NAME',
+        'AWS_ACCESS_KEY_ID',
+        'AWS_SECRET_ACCESS_KEY',
+    ];
+
+    private function skipWithoutAwsCredentials(): void
+    {
+        $missing = array_filter(
+            self::REQUIRED_AWS_VARIABLES,
+            static fn (string $key): bool => (string) EnvironmentHelper::getVariable($key, '') === ''
+        );
+
+        if ($missing !== []) {
+            $this->markTestSkipped('Missing AWS S3 settings in .env.test: '.implode(', ', $missing));
+        }
+    }
+
     public function createSetup($resticBinaryPath): void
     {
+        $this->skipWithoutAwsCredentials();
+
         Helper::deleteDirectory(TestData::BACKUP_TEST_PATH);
         Helper::deleteDirectory(TestData::RESTORE_TEST_PATH);
 
@@ -371,17 +393,15 @@ class IntegrationAwsS3Test extends TestCase
         $this->assertIsFloat($resultCheck->getDuration(), 'Duration should be a float');
         $this->assertIsArray($resultCheck->getResticResponse(), 'Restic response should be an array');
 
-        $fileCounter = 1;
-        foreach (TestData::BACKUP_TEST_FILES as $file) {
+        $restoredBackupPath = TestData::RESTORE_TEST_PATH.str_replace('.','',TestData::BACKUP_TEST_PATH);
 
-            $filePath = TestData::RESTORE_TEST_PATH.str_replace('.','',TestData::BACKUP_TEST_PATH).DIRECTORY_SEPARATOR.'file'.$fileCounter.'.txt';
-            $this->assertFileExists($filePath, 'File '.$filePath.'should exist');
-        }
+        // TestHelper::createTextFiles() numbers each file list from file1.txt, so both lists overlap
+        foreach ([TestData::BACKUP_TEST_FILES, TestData::NEXT_BACKUP_TEST_FILES] as $files) {
+            foreach (array_keys($files) as $index) {
 
-        foreach (TestData::NEXT_BACKUP_TEST_FILES as $file) {
-
-            $filePath = TestData::RESTORE_TEST_PATH.str_replace('.','',TestData::BACKUP_TEST_PATH).DIRECTORY_SEPARATOR.'file'.$fileCounter.'.txt';
-            $this->assertFileExists($filePath, 'File '.$filePath.'should exist');
+                $filePath = $restoredBackupPath.DIRECTORY_SEPARATOR.'file'.($index + 1).'.txt';
+                $this->assertFileExists($filePath, 'File '.$filePath.' should exist');
+            }
         }
     }
 

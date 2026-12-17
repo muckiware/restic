@@ -417,17 +417,15 @@ class IntegrationTest extends TestCase
         $this->assertIsFloat($resultCheck->getDuration(), 'Duration should be a float');
         $this->assertIsArray($resultCheck->getResticResponse(), 'Restic response should be an array');
 
-        $fileCounter = 1;
-        foreach (TestData::BACKUP_TEST_FILES as $file) {
+        $restoredBackupPath = TestData::RESTORE_TEST_PATH.str_replace('.','',TestData::BACKUP_TEST_PATH);
 
-            $filePath = TestData::RESTORE_TEST_PATH.str_replace('.','',TestData::BACKUP_TEST_PATH).DIRECTORY_SEPARATOR.'file'.$fileCounter.'.txt';
-            $this->assertFileExists($filePath, 'File '.$filePath.'should exist');
-        }
+        // TestHelper::createTextFiles() numbers each file list from file1.txt, so both lists overlap
+        foreach ([TestData::BACKUP_TEST_FILES, TestData::NEXT_BACKUP_TEST_FILES] as $files) {
+            foreach (array_keys($files) as $index) {
 
-        foreach (TestData::NEXT_BACKUP_TEST_FILES as $file) {
-
-            $filePath = TestData::RESTORE_TEST_PATH.str_replace('.','',TestData::BACKUP_TEST_PATH).DIRECTORY_SEPARATOR.'file'.$fileCounter.'.txt';
-            $this->assertFileExists($filePath, 'File '.$filePath.'should exist');
+                $filePath = $restoredBackupPath.DIRECTORY_SEPARATOR.'file'.($index + 1).'.txt';
+                $this->assertFileExists($filePath, 'File '.$filePath.' should exist');
+            }
         }
     }
 
