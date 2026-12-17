@@ -67,6 +67,11 @@ class InvalidConfigurationException extends Exception
         return new self(sprintf('Parameter %s must not be empty', $parameter));
     }
 
+    public static function invalidValue(string $parameter, string $value): self
+    {
+        return new self(sprintf('Parameter %s has an invalid value "%s"', $parameter, $value));
+    }
+
     public static function optionLikeValue(string $parameter, string $value): self
     {
         return new self(sprintf(
