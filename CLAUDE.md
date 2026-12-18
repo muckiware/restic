@@ -139,7 +139,8 @@ classes**, so selecting them throws `InvalidRepLocationException` at runtime.
 
 Unlike the S3 classes, the `*Sftp` command classes do not repeat the argument lists: they call the local builder on a
 **clone** of the configuration whose `repositoryPath` is the sftp repository (`SftpRepository::createConfiguration()`)
-and insert `--option="sftp.args=…"` after the binary. So a change to a local command automatically reaches SFTP, and
+and insert `--option="sftp.args=…"` after the binary (always `BatchMode=yes`, `ServerAliveInterval=60`,
+`ServerAliveCountMax=240`). So a change to a local command automatically reaches SFTP, and
 commands that read `RESTIC_REPOSITORY` from env (Check, Prune, Stats, Unlock, Repair) work too. restic parses each
 `--option` value as **CSV** and `sftp.args` with shell quoting — hence the doubled quotes around the key path.
 `sftpHost`/`sftpUsername` are validated with a whitelist regex because restic passes the host to ssh as the first

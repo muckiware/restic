@@ -25,9 +25,12 @@ use MuckiRestic\Library\Configuration;
 final class SftpRepository
 {
     /**
-     * ssh must never wait for a password or host key confirmation, restic runs it without a terminal.
+     * BatchMode: ssh must never wait for a password or host key confirmation, restic runs it without a terminal.
+     * ServerAlive*: SFTP servers close idle connections, which happens while restic processes large amounts
+     * of unchanged data. A keepalive every 60s, tolerating 240 missed answers (4 hours), keeps it open.
+     * Command line options take precedence over ~/.ssh/config.
      */
-    private const SSH_BATCH_MODE = '-o BatchMode=yes';
+    private const SSH_OPTIONS = '-o BatchMode=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=240';
 
     /**
      * @throws InvalidConfigurationException
@@ -86,7 +89,7 @@ final class SftpRepository
      */
     public static function createSshArgsOption(Configuration $configuration): string
     {
-        $sshArgs = self::SSH_BATCH_MODE;
+        $sshArgs = self::SSH_OPTIONS;
         $privateKeyPath = $configuration->getSftpPrivateKeyPath();
         if ($privateKeyPath !== null) {
             $sshArgs = '-i "'.$privateKeyPath.'" '.$sshArgs;

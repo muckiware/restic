@@ -146,10 +146,12 @@ class IntegrationSftpTest extends TestCase
                 '-l', self::SFTP_USER,
                 '-i', self::SFTP_PRIVATE_KEY,
                 '-o', 'BatchMode=yes',
+                '-o', 'ServerAliveInterval=60',
+                '-o', 'ServerAliveCountMax=240',
                 '-s', 'sftp',
             ],
             file($this->getSshLogPath(), FILE_IGNORE_NEW_LINES),
-            'restic should call ssh with host, port, user, key and batch mode'
+            'restic should call ssh with host, port, user, key, batch mode and keepalive'
         );
     }
 

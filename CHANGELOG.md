@@ -12,7 +12,9 @@ All notable changes to this project are documented in this file.
   `setSftpUsername()` and `setSftpRepositoryPath()` (required), optionally `setSftpPort()`
   (switches to the URL form `sftp://user@host:port//path`) and `setSftpPrivateKeyPath()`
   (`ssh -i`). ssh always runs with `-o BatchMode=yes`, so a missing key or unknown host key
-  fails instead of waiting for input. Authentication is key based (key file, ssh-agent or
+  fails instead of waiting for input, and with `-o ServerAliveInterval=60
+  -o ServerAliveCountMax=240`, so the server does not close the connection while restic
+  processes large amounts of unchanged data. Authentication is key based (key file, ssh-agent or
   `~/.ssh/config`); restic cannot pass a password to ssh, `setSftpPassword()` stays unused.
   Host and user name are validated strictly, since restic hands them to ssh as arguments.
   `createRepository(true, RepositoryLocationTypes::SFTP)` throws an `ActionException`, an

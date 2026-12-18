@@ -93,12 +93,14 @@ echo $backupClient->createBackup(RepositoryLocationTypes::SFTP)->getOutput();
 
 - restic starts the system `ssh` client. Authentication must work without interaction: a key file (`setSftpPrivateKeyPath()`), ssh-agent or `~/.ssh/config` of the user running PHP. Passwords are not supported by restic, `setSftpPassword()` has no effect.
 - ssh runs with `-o BatchMode=yes`. The server's host key must already be in `~/.ssh/known_hosts` of that user (e.g. `ssh-keyscan -p 2222 backup.example.com >> ~/.ssh/known_hosts`), otherwise the command fails with `Host key verification failed`.
-- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, add the following lines to the `~/.ssh/config` of the user running PHP:
+- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, the library always passes `-o ServerAliveInterval=60 -o ServerAliveCountMax=240` to ssh, which corresponds to these lines in `~/.ssh/config`:
 
   ```
   ServerAliveInterval 60
   ServerAliveCountMax 240
   ```
+
+  Options on the ssh command line take precedence over `~/.ssh/config`, so these values cannot be changed there.
 - With a port the repository uses the URL form `sftp://restic@backup.example.com:2222//srv/restic-repo`.
 - `setSftpHost()` accepts host names and IPv4 addresses, `setSftpUsername()` letters, digits, `.`, `_` and `-`. Other values throw an `InvalidConfigurationException`, since restic hands them to ssh as arguments.
 - `createRepository(true, RepositoryLocationTypes::SFTP)` throws an `ActionException`: an existing repository on the server is not deleted by this library.

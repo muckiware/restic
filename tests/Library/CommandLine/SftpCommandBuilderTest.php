@@ -53,7 +53,8 @@ class SftpCommandBuilderTest extends TestCase
 {
     private const BINARY = '/usr/bin/restic';
     private const REPOSITORY = 'sftp:backup@storage.example.com:/srv/restic-repo';
-    private const BATCH_MODE_OPTION = '--option="sftp.args=-o BatchMode=yes"';
+    private const BATCH_MODE_OPTION =
+        '--option="sftp.args=-o BatchMode=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=240"';
 
     private function config(): Configuration
     {
@@ -143,7 +144,8 @@ class SftpCommandBuilderTest extends TestCase
         $configuration->setSftpPrivateKeyPath('/home/backup user/.ssh/id_ed25519,old');
 
         $this::assertSame(
-            '--option="sftp.args=-i ""/home/backup user/.ssh/id_ed25519,old"" -o BatchMode=yes"',
+            '--option="sftp.args=-i ""/home/backup user/.ssh/id_ed25519,old""'
+            .' -o BatchMode=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=240"',
             InitSftp::getCommandLine($configuration)[1]
         );
     }
