@@ -16,6 +16,7 @@ PHP client for [restic](https://github.com/restic/restic) backup tool. This libr
 - Restic as binary or installed on the system, see https://restic.readthedocs.io/en/stable/020_installation.html
 - Restic version 0.16.0 or higher (tested with 0.16.5, 0.17.3, 0.18.1, 0.19.1 and 0.20.0)
 - AWS account with S3 bucket, if you want to use Amazon S3 as external storage for the backup repository
+- `ssh` client and key based access to an SFTP server, if you want to use SFTP as external storage for the backup repository
 # Installation
 ```bash
 composer require muckiware/restic
@@ -67,7 +68,42 @@ allowed scheme or prefix yourself; this library does not do it for you.
 How to use the library. This php client interacts with the restic binary to create, manage and restore backups in and of a repository. The first step is always to create a backup repository as storage for the backup data. After that, you can create backups in this repository and check the backup data. And at least if its necessary, you can restore the backup data.
 
 ## Location of backup repository
-The backup repository can be located on the local file system, or on an external S3 storage. Currently this library supports AWS / AmazonS3 as external storage for the backup repository. More details about the Amazon Bucket configuration in the restic documentation https://restic.readthedocs.io/en/latest/080_examples.html#setting-up-restic-with-amazon-s3
+The backup repository can be located on the local file system, on an external S3 storage or on an SFTP server. Currently this library supports AWS / AmazonS3 (`RepositoryLocationTypes::AWSS3`) and SFTP (`RepositoryLocationTypes::SFTP`) as external storage for the backup repository. More details about the Amazon Bucket configuration in the restic documentation https://restic.readthedocs.io/en/latest/080_examples.html#setting-up-restic-with-amazon-s3
+### SFTP repository
+An SFTP repository corresponds to `restic -r sftp:user@host:/srv/restic-repo`. Pass `RepositoryLocationTypes::SFTP` to any method of `Backup`, `Manage` and `Restore` and set the SFTP values instead of `setRepositoryPath()`:
+
+```php
+<?php declare(strict_types=1);
+
+use MuckiRestic\Core\RepositoryLocationTypes;
+use MuckiRestic\Library\Backup;
+
+$backupClient = Backup::create();
+$backupClient->setRepositoryPassword('12345%ASDEee'); //required
+$backupClient->setSftpHost('backup.example.com'); //required
+$backupClient->setSftpUsername('restic'); //required
+$backupClient->setSftpRepositoryPath('/srv/restic-repo'); //required, absolute or relative to the home directory
+$backupClient->setSftpPort(2222); //optional, default 22 or the port from ~/.ssh/config
+$backupClient->setSftpPrivateKeyPath('/home/www-data/.ssh/id_ed25519'); //optional, ssh -i
+$backupClient->setBackupPath('./path_to_backup_folder');
+
+echo $backupClient->createRepository(false, RepositoryLocationTypes::SFTP)->getOutput();
+echo $backupClient->createBackup(RepositoryLocationTypes::SFTP)->getOutput();
+```
+
+- restic starts the system `ssh` client. Authentication must work without interaction: a key file (`setSftpPrivateKeyPath()`), ssh-agent or `~/.ssh/config` of the user running PHP. Passwords are not supported by restic, `setSftpPassword()` has no effect.
+- ssh runs with `-o BatchMode=yes`. The server's host key must already be in `~/.ssh/known_hosts` of that user (e.g. `ssh-keyscan -p 2222 backup.example.com >> ~/.ssh/known_hosts`), otherwise the command fails with `Host key verification failed`.
+- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, the library always passes `-o ServerAliveInterval=60 -o ServerAliveCountMax=240` to ssh, which corresponds to these lines in `~/.ssh/config`:
+
+  ```
+  ServerAliveInterval 60
+  ServerAliveCountMax 240
+  ```
+
+  Options on the ssh command line take precedence over `~/.ssh/config`, so these values cannot be changed there.
+- With a port the repository uses the URL form `sftp://restic@backup.example.com:2222//srv/restic-repo`.
+- `setSftpHost()` accepts host names and IPv4 addresses, `setSftpUsername()` letters, digits, `.`, `_` and `-`. Other values throw an `InvalidConfigurationException`, since restic hands them to ssh as arguments.
+- `createRepository(true, RepositoryLocationTypes::SFTP)` throws an `ActionException`: an existing repository on the server is not deleted by this library.
 ## Overview commands
 This gives you an overview of the possible methods of the framework. The default value for repositoryLocationTypes is local.
 ### MuckiRestic\Library\Backup\Backup::_[method]_;

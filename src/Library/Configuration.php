@@ -23,6 +23,9 @@ use MuckiRestic\Library\CommandLine\CommandLineFactory;
 
 abstract class Configuration extends Client
 {
+    private const SFTP_HOST_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9.-]*$/';
+    private const SFTP_USERNAME_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9._-]*$/';
+
     protected string $resticBinaryPath = 'restic';
 
     protected string $repositoryPath;
@@ -129,7 +132,19 @@ abstract class Configuration extends Client
      */
     protected ?string $groupBy = null;
 
+    /**
+     * SFTP repository, `sftp:<sftpUsername>@<sftpHost>:<sftpRepositoryPath>`. Authentication runs through
+     * ssh (key, ssh-agent or ~/.ssh/config), restic cannot pass a password to ssh.
+     */
+    protected ?string $sftpHost = null;
+    protected ?int $sftpPort = null;
     protected ?string $sftpUsername = null;
+    protected ?string $sftpRepositoryPath = null;
+    protected ?string $sftpPrivateKeyPath = null;
+
+    /**
+     * Not used by restic: its sftp backend runs ssh non-interactively and cannot pass a password.
+     */
     protected ?string $sftpPassword = null;
 
     protected ?string $awsS3BucketName = null;
@@ -767,7 +782,7 @@ abstract class Configuration extends Client
             }
         }
 
-        if($this->repositoryPath && $this->backupPath && $this->repositoryPath === $this->backupPath) {
+        if(!empty($this->repositoryPath) && $this->backupPath && $this->repositoryPath === $this->backupPath) {
             throw new InvalidConfigurationException('Repository path and backup path should not be the same');
         }
 
@@ -814,9 +829,83 @@ abstract class Configuration extends Client
         return $this->sftpUsername;
     }
 
+    /**
+     * @throws InvalidConfigurationException
+     */
     public function setSftpUsername(?string $sftpUsername): void
     {
+        $this->assertMatches('sftpUsername', $sftpUsername, self::SFTP_USERNAME_PATTERN);
         $this->sftpUsername = $sftpUsername;
+    }
+
+    public function getSftpHost(): ?string
+    {
+        return $this->sftpHost;
+    }
+
+    /**
+     * Host name or IPv4 address of the SFTP server. restic hands it to ssh as first argument,
+     * so anything beyond a plain host name is rejected.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setSftpHost(?string $sftpHost): void
+    {
+        $this->assertMatches('sftpHost', $sftpHost, self::SFTP_HOST_PATTERN);
+        $this->sftpHost = $sftpHost;
+    }
+
+    public function getSftpPort(): ?int
+    {
+        return $this->sftpPort;
+    }
+
+    /**
+     * @param int|null $sftpPort Null uses the ssh default (22 or the port from ~/.ssh/config).
+     * @throws InvalidConfigurationException
+     */
+    public function setSftpPort(?int $sftpPort): void
+    {
+        if ($sftpPort !== null && ($sftpPort < 1 || $sftpPort > 65535)) {
+            throw InvalidConfigurationException::invalidValue('sftpPort', (string) $sftpPort);
+        }
+        $this->sftpPort = $sftpPort;
+    }
+
+    public function getSftpRepositoryPath(): ?string
+    {
+        return $this->sftpRepositoryPath;
+    }
+
+    /**
+     * Repository path on the SFTP server. An absolute path like `/srv/restic-repo`, or a path relative
+     * to the home directory of the SFTP user.
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setSftpRepositoryPath(?string $sftpRepositoryPath): void
+    {
+        $this->assertValidSftpPath('sftpRepositoryPath', $sftpRepositoryPath);
+        $this->sftpRepositoryPath = $sftpRepositoryPath;
+    }
+
+    public function getSftpPrivateKeyPath(): ?string
+    {
+        return $this->sftpPrivateKeyPath;
+    }
+
+    /**
+     * Private key file for ssh (`ssh -i`). Null leaves the key selection to ssh (ssh-agent, ~/.ssh/config).
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setSftpPrivateKeyPath(?string $sftpPrivateKeyPath): void
+    {
+        $this->assertValidSftpPath('sftpPrivateKeyPath', $sftpPrivateKeyPath);
+        if ($sftpPrivateKeyPath !== null && str_contains($sftpPrivateKeyPath, '"')) {
+            throw InvalidConfigurationException::invalidValue('sftpPrivateKeyPath', $sftpPrivateKeyPath);
+        }
+        $this->sftpPrivateKeyPath = $sftpPrivateKeyPath;
     }
 
     public function getSftpPassword(): ?string
@@ -887,7 +976,11 @@ abstract class Configuration extends Client
      */
     private function assertRepairPackIdsForPacksRepair(Commands $commands): void
     {
-        $isRepairCommand = $commands === Commands::REPAIR || $commands === Commands::REPAIR_AMAZON_S3;
+        $isRepairCommand = in_array(
+            $commands,
+            [Commands::REPAIR, Commands::REPAIR_AMAZON_S3, Commands::REPAIR_SFTP],
+            true
+        );
         if ($isRepairCommand && $this->repairType === RepairTypes::PACKS && $this->repairPackIds === []) {
             throw new InvalidConfigurationException('Missing required parameter repairPackIds');
         }
@@ -929,6 +1022,30 @@ abstract class Configuration extends Client
             throw InvalidConfigurationException::emptyValue($parameter);
         }
         $this->assertNotOptionLike($parameter, $value);
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private function assertMatches(string $parameter, ?string $value, string $pattern): void
+    {
+        if ($value !== null && preg_match($pattern, $value) !== 1) {
+            throw InvalidConfigurationException::invalidValue($parameter, $value);
+        }
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private function assertValidSftpPath(string $parameter, ?string $value): void
+    {
+        if ($value === null) {
+            return;
+        }
+        $this->assertNotEmptyOrOptionLike($parameter, $value);
+        if (preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+            throw InvalidConfigurationException::invalidValue($parameter, $value);
+        }
     }
 
     /**

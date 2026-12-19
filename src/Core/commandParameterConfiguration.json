@@ -21,6 +21,37 @@
     ]
   },
   {
+    "command": "InitSftp",
+    "description": "Initialize a new repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "command": "InitAmazonS3",
     "description": "Initialize a new repository at Amazon S3 server",
     "parameters": [
@@ -82,6 +113,42 @@
       },
       {
         "name": "backupPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "command": "BackupSftp",
+    "description": "Create a backup into repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "backupPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
         "type": "string",
         "required": true
       }
@@ -160,6 +227,37 @@
     ]
   },
   {
+    "command": "CheckSftp",
+    "description": "Check repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "command": "CheckAmazonS3",
     "description": "Check repository",
     "parameters": [
@@ -216,6 +314,37 @@
       },
       {
         "name": "repositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "command": "SnapshotsSftp",
+    "description": "Get snapshots of repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
         "type": "string",
         "required": true
       }
@@ -289,6 +418,37 @@
     ]
   },
   {
+    "command": "ForgetSftp",
+    "description": "Forget older items in repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "command": "ForgetAmazonS3",
     "description": "Forget older items in repository",
     "parameters": [
@@ -355,6 +515,47 @@
       },
       {
         "name": "restoreTarget",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "command": "RestoreSftp",
+    "description": "Restore item of repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "restoreItem",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "restoreTarget",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
         "type": "string",
         "required": true
       }
@@ -438,6 +639,42 @@
     ]
   },
   {
+    "command": "SingleForgetSftp",
+    "description": "Remove single snapshot in repository by id at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "snapshotId",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "command": "SingleForgetAmazonS3",
     "description": "Remove single snapshot in repository by id at AmazonS3",
     "parameters": [
@@ -499,6 +736,37 @@
       },
       {
         "name": "repositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "command": "StatsSftp",
+    "description": "Check repository by get statistics at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
         "type": "string",
         "required": true
       }
@@ -567,6 +835,37 @@
     ]
   },
   {
+    "command": "PruneSftp",
+    "description": "Run Prune command on repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "command": "PruneAmazonS3",
     "description": "Run Prune repository at AmazonS3",
     "parameters": [
@@ -628,6 +927,42 @@
       },
       {
         "name": "repairType",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "command": "RepairSftp",
+    "description": "Repair index, packs or snapshots of repository at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repairType",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
         "type": "string",
         "required": true
       }
@@ -706,6 +1041,42 @@
     ]
   },
   {
+    "command": "LsSftp",
+    "description": "List files and directories of a snapshot at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "snapshotId",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
     "command": "LsAmazonS3",
     "description": "List files and directories of a snapshot at AmazonS3",
     "parameters": [
@@ -773,6 +1144,42 @@
       {
         "name": "findPatterns",
         "type": "array",
+        "required": true
+      }
+    ]
+  },
+  {
+    "command": "FindSftp",
+    "description": "Find files and directories in snapshots at SFTP server",
+    "parameters": [
+      {
+        "name": "resticBinaryPath",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "repositoryPassword",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "findPatterns",
+        "type": "array",
+        "required": true
+      },
+      {
+        "name": "sftpHost",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpUsername",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "sftpRepositoryPath",
+        "type": "string",
         "required": true
       }
     ]

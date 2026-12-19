@@ -2,6 +2,32 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **SFTP repositories (`RepositoryLocationTypes::SFTP`).** All `Backup`, `Manage` and
+  `Restore` operations work against a repository on an SFTP server,
+  `restic -r sftp:user@host:/srv/restic-repo`. Configure it with `setSftpHost()`,
+  `setSftpUsername()` and `setSftpRepositoryPath()` (required), optionally `setSftpPort()`
+  (switches to the URL form `sftp://user@host:port//path`) and `setSftpPrivateKeyPath()`
+  (`ssh -i`). ssh always runs with `-o BatchMode=yes`, so a missing key or unknown host key
+  fails instead of waiting for input, and with `-o ServerAliveInterval=60
+  -o ServerAliveCountMax=240`, so the server does not close the connection while restic
+  processes large amounts of unchanged data. Authentication is key based (key file, ssh-agent or
+  `~/.ssh/config`); restic cannot pass a password to ssh, `setSftpPassword()` stays unused.
+  Host and user name are validated strictly, since restic hands them to ssh as arguments.
+  `createRepository(true, RepositoryLocationTypes::SFTP)` throws an `ActionException`, an
+  existing remote repository is not deleted.
+- New command classes `*Sftp` and `Commands::*_SFTP` cases, built from the local command lines
+  via `MuckiRestic\Library\CommandLine\SftpRepository`.
+- `InvalidConfigurationException::invalidValue()`.
+
+### Fixed
+
+- `Configuration::checkInputParametersByCommand()` no longer fails with an `Error` when no
+  repository path was set.
+
 ## [1.7.0]
 
 ### Added

@@ -48,6 +48,12 @@ from repository secrets.
 and is not committed. Tests write to the gitignored `var/testRep`, `var/testBackup`, `var/testRestore` and delete
 those directories on setup.
 
+`IntegrationSftpTest` needs no server: it puts `tests/Fixtures/sftp/ssh` first in `PATH`; restic starts that script
+instead of ssh, it logs the ssh arguments and `exec`s OpenSSH's `sftp-server`, which serves the local file system
+(`var/testSftp`). It skips itself when no `sftp-server` binary exists — the DDEV web image does not ship one, install
+it with `sudo apt-get install -y openssh-sftp-server` or `webimage_extra_packages: [openssh-sftp-server]` in
+`.ddev/config.yaml` (gitignored, so local only).
+
 `phpunit_without_integration.xml` is **not** a self-contained unit suite: `tests/Library/BackupTest::testCheckCreateBackup`
 also shells out to restic and expects an existing repository in `var/testRep`, which only the integration suite
 creates. Running the excluded config on a clean checkout therefore reports one error.
@@ -72,9 +78,10 @@ If the EIO errors reappear, check `ddev mutagen status` first; "not enabled" is 
 
 ### Current expected results
 
-With mutagen enabled: `phpunit_without_integration.xml` is green (165 tests), `phpunit.xml` reports 180 tests with
-**5 errors** — the `IntegrationAwsS3Test` cases (one per test binary) failing on `Missing required parameter awsS3Endpoint` because
-`.env.test` is empty locally. Fill it with real S3 credentials to run those.
+With mutagen enabled: `phpunit_without_integration.xml` is green (214 tests), `phpunit.xml` reports 235 tests,
+OK with **5 skipped** — the `IntegrationAwsS3Test` cases (one per test binary) call `markTestSkipped()` when any of
+the five `AWS_*` variables is empty, which is the case locally. Fill `.env.test` with real S3 credentials to run them
+(use a dedicated bucket, see Gotchas). Caveat: if the CI secrets go missing, these tests now skip instead of failing.
 
 `composer run-script phpstan` currently reports no errors locally. Older `aws/aws-sdk-php` versions flagged
 `Backup/AmazonS3.php` (`string|null` passed to `S3Client::listObjectsV2()`/`deleteObjects()`); `composer.lock` is
@@ -124,9 +131,21 @@ Two enums drive class resolution by string concatenation, so there is **no compi
 - `Core\Commands` → `MuckiRestic\Library\CommandLine\Commands\{value}` (`CommandLineFactory`)
 - `Core\RepositoryLocationTypes` → `MuckiRestic\Library\{Backup|Manage|Restore}\{value}` (`BackupFactory` etc.)
 
-Amazon S3 variants are separate enum cases and separate classes (`BACKUP` vs `BACKUP_AMAZON_S3`), not a flag.
-`RepositoryLocationTypes` also declares `SFTP`, `REST` and `S3` — those have **no implementation classes**, so
-selecting them throws `InvalidRepLocationException` at runtime.
+Amazon S3 and SFTP variants are separate enum cases and separate classes (`BACKUP` / `BACKUP_AMAZON_S3` /
+`BACKUP_SFTP`), not a flag. `RepositoryLocationTypes` also declares `REST` and `S3` — those have **no implementation
+classes**, so selecting them throws `InvalidRepLocationException` at runtime.
+
+### SFTP
+
+Unlike the S3 classes, the `*Sftp` command classes do not repeat the argument lists: they call the local builder on a
+**clone** of the configuration whose `repositoryPath` is the sftp repository (`SftpRepository::createConfiguration()`)
+and insert `--option="sftp.args=…"` after the binary (always `BatchMode=yes`, `ServerAliveInterval=60`,
+`ServerAliveCountMax=240`). So a change to a local command automatically reaches SFTP, and
+commands that read `RESTIC_REPOSITORY` from env (Check, Prune, Stats, Unlock, Repair) work too. restic parses each
+`--option` value as **CSV** and `sftp.args` with shell quoting — hence the doubled quotes around the key path.
+`sftpHost`/`sftpUsername` are validated with a whitelist regex because restic passes the host to ssh as the first
+argument (`-oProxyCommand=…` would be command execution). `Backup\Sftp`/`Manage\Sftp`/`Restore\Sftp` share
+validate → run → `ResultEntity` via `Library\ResticProcessTrait`.
 
 ### Configuration propagation
 
@@ -137,10 +156,11 @@ property, or state stored anywhere else will not survive the hop to the implemen
 
 ## Adding a new restic command
 
-1. Add the case(s) to `Core\Commands` — normally a plain one and an `…_AMAZON_S3` one.
+1. Add the case(s) to `Core\Commands` — normally a plain one, an `…_AMAZON_S3` and an `…_SFTP` one.
 2. Add matching entries to `Core/commandParameterConfiguration.json` with the required `Configuration` property names.
-3. Create `Library/CommandLine/Commands/<Value>.php` (+ `<Value>AmazonS3.php`) implementing `CommandLineInterface`.
-4. Implement the operation in `Library/<Domain>/Local.php` and `AmazonS3.php`, add it to the domain interface.
+3. Create `Library/CommandLine/Commands/<Value>.php` (+ `<Value>AmazonS3.php`, + `<Value>Sftp.php` delegating via
+   `SftpRepository`) implementing `CommandLineInterface`.
+4. Implement the operation in `Library/<Domain>/Local.php`, `AmazonS3.php` and `Sftp.php`, add it to the domain interface.
 5. Add the delegating method to the facade (`Backup`/`Manage`/`Restore`) and to the corresponding `*Factory`.
 6. If the output needs structuring, add/extend a `ResultParser`.
 

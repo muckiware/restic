@@ -7,5 +7,6 @@
 /var/testRep/
 /var/testBackup/
 /var/testRestore/
+/var/testSftp/
 /.idea/
 .env.test
