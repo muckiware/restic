@@ -29,7 +29,7 @@
     },
     "require-dev": {
         "phpstan/phpstan" : "*",
-        "phpunit/phpunit": "^10.0"
+        "phpunit/phpunit": "^13.5"
     },
     "autoload": {
         "psr-4": {
