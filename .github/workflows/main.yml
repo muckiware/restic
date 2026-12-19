@@ -42,6 +42,9 @@ jobs:
         run: |
           composer install
 
+      - name: "Composer security audit"
+        run: composer audit
+
       - name: "PHPUnit Tests"
         run: ./vendor/bin/phpunit --configuration=phpunit.xml
 
