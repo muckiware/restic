@@ -85,11 +85,15 @@ final class SftpRepository
 
     /**
      * restic parses each --option value as CSV and sftp.args with shell quoting,
-     * so the key path is double quoted for ssh and the whole value quoted for CSV.
+     * so the key and known_hosts paths are double quoted for ssh and the whole value quoted for CSV.
      */
     public static function createSshArgsOption(Configuration $configuration): string
     {
         $sshArgs = self::SSH_OPTIONS;
+        $knownHostsPath = $configuration->getSftpKnownHostsPath();
+        if ($knownHostsPath !== null) {
+            $sshArgs = '-o UserKnownHostsFile="'.$knownHostsPath.'" -o StrictHostKeyChecking=yes '.$sshArgs;
+        }
         $privateKeyPath = $configuration->getSftpPrivateKeyPath();
         if ($privateKeyPath !== null) {
             $sshArgs = '-i "'.$privateKeyPath.'" '.$sshArgs;

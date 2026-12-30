@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- **`setSftpKnownHostsPath()` / `getSftpKnownHostsPath()`.** Pins the SFTP host keys to a known_hosts file:
+  ssh runs with `-o UserKnownHostsFile="<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed
+  host key fails the connection. The path is validated like the private key path (no quotes, control
+  characters or leading `-`). Without it the ssh arguments are unchanged.
 - **SFTP repositories (`RepositoryLocationTypes::SFTP`).** All `Backup`, `Manage` and
   `Restore` operations work against a repository on an SFTP server,
   `restic -r sftp:user@host:/srv/restic-repo`. Configure it with `setSftpHost()`,

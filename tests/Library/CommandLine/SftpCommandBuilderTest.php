@@ -150,6 +150,62 @@ class SftpCommandBuilderTest extends TestCase
         );
     }
 
+    public function testKnownHostsPathAddsStrictHostKeyChecking(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSftpKnownHostsPath('/tmp/muwa/kh');
+
+        $this::assertSame('/tmp/muwa/kh', $configuration->getSftpKnownHostsPath());
+        $this::assertSame(
+            '--option="sftp.args=-o UserKnownHostsFile=""/tmp/muwa/kh"" -o StrictHostKeyChecking=yes'
+            .' -o BatchMode=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=240"',
+            InitSftp::getCommandLine($configuration)[1]
+        );
+    }
+
+    public function testKnownHostsWithPrivateKey(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSftpPrivateKeyPath('/tmp/muwa/key');
+        $configuration->setSftpKnownHostsPath('/tmp/muwa/kh');
+
+        $this::assertSame(
+            '--option="sftp.args=-i ""/tmp/muwa/key"" -o UserKnownHostsFile=""/tmp/muwa/kh""'
+            .' -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=60'
+            .' -o ServerAliveCountMax=240"',
+            InitSftp::getCommandLine($configuration)[1]
+        );
+    }
+
+    #[DataProvider('invalidKnownHostsPathProvider')]
+    public function testKnownHostsPathRejectsQuoteAndControlChars(string $path): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->config()->setSftpKnownHostsPath($path);
+    }
+
+    /**
+     * @return array<string,array{string}>
+     */
+    public static function invalidKnownHostsPathProvider(): array
+    {
+        return [
+            'quote' => ['/tmp/a"b'],
+            'newline' => ["/tmp/a\nb"],
+            'option like' => ['-x'],
+        ];
+    }
+
+    public function testWithoutKnownHostsUnchanged(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSftpKnownHostsPath('/tmp/muwa/kh');
+        $configuration->setSftpKnownHostsPath(null);
+
+        $this::assertNull($configuration->getSftpKnownHostsPath());
+        $this::assertSame(self::BATCH_MODE_OPTION, InitSftp::getCommandLine($configuration)[1]);
+    }
+
     /**
      * Every SFTP command is its local command with the sftp repository and the ssh option.
      *

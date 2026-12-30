@@ -141,6 +141,7 @@ abstract class Configuration extends Client
     protected ?string $sftpUsername = null;
     protected ?string $sftpRepositoryPath = null;
     protected ?string $sftpPrivateKeyPath = null;
+    protected ?string $sftpKnownHostsPath = null;
 
     /**
      * Not used by restic: its sftp backend runs ssh non-interactively and cannot pass a password.
@@ -906,6 +907,27 @@ abstract class Configuration extends Client
             throw InvalidConfigurationException::invalidValue('sftpPrivateKeyPath', $sftpPrivateKeyPath);
         }
         $this->sftpPrivateKeyPath = $sftpPrivateKeyPath;
+    }
+
+    public function getSftpKnownHostsPath(): ?string
+    {
+        return $this->sftpKnownHostsPath;
+    }
+
+    /**
+     * known_hosts file for ssh (`-o UserKnownHostsFile`). When set, ssh also runs with
+     * `StrictHostKeyChecking=yes`: an unknown or changed host key fails the connection.
+     * Null leaves host key handling to ssh (~/.ssh/known_hosts).
+     *
+     * @throws InvalidConfigurationException
+     */
+    public function setSftpKnownHostsPath(?string $sftpKnownHostsPath): void
+    {
+        $this->assertValidSftpPath('sftpKnownHostsPath', $sftpKnownHostsPath);
+        if ($sftpKnownHostsPath !== null && str_contains($sftpKnownHostsPath, '"')) {
+            throw InvalidConfigurationException::invalidValue('sftpKnownHostsPath', $sftpKnownHostsPath);
+        }
+        $this->sftpKnownHostsPath = $sftpKnownHostsPath;
     }
 
     public function getSftpPassword(): ?string
