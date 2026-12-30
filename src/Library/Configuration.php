@@ -1075,7 +1075,7 @@ abstract class Configuration extends Client
     public static function assertValidSshFilePath(string $parameter, string $value): void
     {
         self::assertValidSftpPath($parameter, $value);
-        if (str_contains($value, '"')) {
+        if (str_contains($value, '"') || str_contains($value, '\\')) {
             throw InvalidConfigurationException::invalidValue($parameter, $value);
         }
     }

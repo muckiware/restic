@@ -11,9 +11,9 @@ All notable changes to this project are documented in this file.
 - **`setStatsMode()` / `getStatsMode()` with `StatsModes`.** Adds `--mode=<restore-size|files-by-contents|raw-data|blobs-per-file>`
   directly after `stats` for local, Amazon S3 and SFTP repositories. Default `null` adds no option.
 - **`setSftpKnownHostsPath()` / `getSftpKnownHostsPath()`.** Pins the SFTP host keys to a known_hosts file:
-  ssh runs with `-o UserKnownHostsFile="<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed
-  host key fails the connection. The path is validated like the private key path (no quotes, control
-  characters or leading `-`). Without it the ssh arguments are unchanged.
+  ssh runs with `-o "UserKnownHostsFile=<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed
+  host key fails the connection. The path is validated like the private key path (no quotes, backslashes,
+  control characters or leading `-`). Without it the ssh arguments are unchanged.
 - **`MuckiRestic\Service\SshProbe`.** `scanHostKeys($host, $port, $timeout)` reads the host keys of a server via
   `ssh-keyscan` (known_hosts lines without comments, `ActionException` when none), `fingerprint($line)` returns the
   `SHA256:` fingerprint like `ssh-keygen -l`, and `testConnection(...)` opens the sftp subsystem with

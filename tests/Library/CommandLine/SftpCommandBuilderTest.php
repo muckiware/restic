@@ -157,7 +157,7 @@ class SftpCommandBuilderTest extends TestCase
 
         $this::assertSame('/tmp/muwa/kh', $configuration->getSftpKnownHostsPath());
         $this::assertSame(
-            '--option="sftp.args=-o UserKnownHostsFile=""/tmp/muwa/kh"" -o StrictHostKeyChecking=yes'
+            '--option="sftp.args=-o ""UserKnownHostsFile=/tmp/muwa/kh"" -o StrictHostKeyChecking=yes'
             .' -o BatchMode=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=240"',
             InitSftp::getCommandLine($configuration)[1]
         );
@@ -170,11 +170,115 @@ class SftpCommandBuilderTest extends TestCase
         $configuration->setSftpKnownHostsPath('/tmp/muwa/kh');
 
         $this::assertSame(
-            '--option="sftp.args=-i ""/tmp/muwa/key"" -o UserKnownHostsFile=""/tmp/muwa/kh""'
+            '--option="sftp.args=-i ""/tmp/muwa/key"" -o ""UserKnownHostsFile=/tmp/muwa/kh""'
             .' -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=60'
             .' -o ServerAliveCountMax=240"',
             InitSftp::getCommandLine($configuration)[1]
         );
+    }
+
+    public function testKnownHostsAndKeyYieldExactSftpArgs(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSftpPrivateKeyPath('/tmp/muwa/key');
+        $configuration->setSftpKnownHostsPath('/tmp/muwa/kh');
+
+        $this::assertSame(
+            '--option="sftp.args=-i ""/tmp/muwa/key"" -o ""UserKnownHostsFile=/tmp/muwa/kh""'
+            .' -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=60'
+            .' -o ServerAliveCountMax=240"',
+            SftpRepository::createSshArgsOption($configuration)
+        );
+    }
+
+    public function testRestic018SplitsSftpArgsIntoIntendedArgv(): void
+    {
+        $configuration = $this->config();
+        $configuration->setSftpPrivateKeyPath('/home/backup user/.ssh/key$1`x`');
+        $configuration->setSftpKnownHostsPath('/var/secrets/known hosts');
+
+        $argv = self::resticSplitShellStrings($this->sftpArgsValue($configuration));
+
+        $this::assertSame(
+            [
+                '-i', '/home/backup user/.ssh/key$1`x`',
+                '-o', 'UserKnownHostsFile=/var/secrets/known hosts',
+                '-o', 'StrictHostKeyChecking=yes',
+                '-o', 'BatchMode=yes',
+                '-o', 'ServerAliveInterval=60',
+                '-o', 'ServerAliveCountMax=240',
+            ],
+            $argv
+        );
+    }
+
+    /** Value of sftp.args as restic sees it: after the CSV parsing of --option. */
+    private function sftpArgsValue(Configuration $configuration): string
+    {
+        $option = SftpRepository::createSshArgsOption($configuration);
+        $csv = substr($option, strlen('--option='));
+        $fields = str_getcsv($csv, ',', '"', '');
+        $this::assertCount(1, $fields);
+        $this::assertStringStartsWith('sftp.args=', $fields[0]);
+
+        return substr($fields[0], strlen('sftp.args='));
+    }
+
+    /**
+     * Port of restic's backend.SplitShellStrings (internal/backend/shell_split.go, restic 0.18):
+     * words are split at unquoted whitespace, single and double quotes group (and are removed)
+     * and, unlike in a shell, also end the word they touch (`a="b"` yields `a=` and `b`),
+     * a backslash escapes the next character outside quotes and, inside double quotes, only a
+     * double quote; no variable or command expansion. Verified against restic 0.18.0 with a fake
+     * ssh: `\b` and `\\b` inside double quotes stay as they are, `\"` escapes the quote.
+     *
+     * @return list<string>
+     */
+    private static function resticSplitShellStrings(string $data): array
+    {
+        $words = [];
+        $current = '';
+        $inWord = false;
+        $quote = null;
+        $length = strlen($data);
+        for ($i = 0; $i < $length; ++$i) {
+            $char = $data[$i];
+            if ($quote === null && ctype_space($char)) {
+                if ($inWord) {
+                    $words[] = $current;
+                    $current = '';
+                    $inWord = false;
+                }
+                continue;
+            }
+            $inWord = true;
+            if ($quote === "'" && $char !== "'") {
+                $current .= $char;
+                continue;
+            }
+            if (($quote === null && ($char === '"' || $char === "'")) || $char === $quote) {
+                if ($current !== '') {
+                    $words[] = $current;
+                    $current = '';
+                }
+                $quote = $quote === null ? $char : null;
+                $inWord = $quote !== null;
+                continue;
+            }
+            $next = $data[$i + 1] ?? '';
+            if ($char === '\\' && ($quote === null || $next === '"')) {
+                $current .= $next;
+                ++$i;
+                continue;
+            }
+            $current .= $char;
+        }
+        self::assertNull($quote, 'unterminated quote');
+        if ($inWord) {
+            $words[] = $current;
+        }
+
+        return $words;
     }
 
     #[DataProvider('invalidKnownHostsPathProvider')]
@@ -191,6 +295,8 @@ class SftpCommandBuilderTest extends TestCase
     {
         return [
             'quote' => ['/tmp/a"b'],
+            'backslash' => ['/tmp/a\\b'],
+            'trailing backslash' => ['/tmp/a\\'],
             'newline' => ["/tmp/a\nb"],
             'option like' => ['-x'],
         ];
