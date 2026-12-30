@@ -9,7 +9,8 @@ fi
 known_hosts=""
 for argument in "$@"; do
     case "$argument" in
-        UserKnownHostsFile=*) known_hosts="${argument#UserKnownHostsFile=}" ;;
+        # like ssh, strip the double quotes that keep the value one token
+        UserKnownHostsFile=*) known_hosts=$(printf '%s' "${argument#UserKnownHostsFile=}" | sed 's/^"//;s/"$//') ;;
     esac
 done
 server_blob=$(awk '{print $3}' "$FAKE_SSH_SERVER_KEY_FILE")

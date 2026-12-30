@@ -114,6 +114,8 @@ class SshProbe
         $this->assertHost($host);
         $this->assertPort($port);
         $this->assertUsername($username);
+        $this->assertFilePath('privateKeyPath', $privateKeyPath);
+        $this->assertFilePath('knownHostsPath', $knownHostsPath);
 
         $process = $this->createProcess(
             $this->buildConnectionCommand($host, $port, $username, $privateKeyPath, $knownHostsPath, $timeout),
@@ -144,7 +146,7 @@ class SshProbe
             'ssh',
             '-o', 'BatchMode=yes',
             '-o', 'StrictHostKeyChecking=yes',
-            '-o', 'UserKnownHostsFile='.$knownHostsPath,
+            '-o', 'UserKnownHostsFile="'.$knownHostsPath.'"',
             '-o', 'ConnectTimeout='.$this->timeoutSeconds($timeout),
             '-o', 'IdentitiesOnly=yes',
             '-i', $privateKeyPath,
@@ -214,6 +216,20 @@ class SshProbe
     {
         if (preg_match(Configuration::SFTP_USERNAME_PATTERN, $username) !== 1) {
             throw InvalidConfigurationException::invalidValue('username', $username);
+        }
+    }
+
+    /**
+     * Same check as setSftpPrivateKeyPath()/setSftpKnownHostsPath(), plus no `%`: ssh expands %-tokens in
+     * UserKnownHostsFile and splits the value at spaces unless it is quoted.
+     *
+     * @throws InvalidConfigurationException
+     */
+    private function assertFilePath(string $parameter, string $path): void
+    {
+        Configuration::assertValidSshFilePath($parameter, $path);
+        if (str_contains($path, '%')) {
+            throw InvalidConfigurationException::invalidValue($parameter, $path);
         }
     }
 

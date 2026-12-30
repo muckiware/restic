@@ -102,12 +102,40 @@ class SshProbeTest extends TestCase
         $this->assertSame('ssh', $command[0]);
         $this->assertContains('BatchMode=yes', $command);
         $this->assertContains('StrictHostKeyChecking=yes', $command);
-        $this->assertContains('UserKnownHostsFile=/keys/known hosts', $command);
+        $this->assertContains('UserKnownHostsFile="/keys/known hosts"', $command);
         $this->assertContains('ConnectTimeout=15', $command);
         $this->assertContains('IdentitiesOnly=yes', $command);
         $this->assertSame('/keys/id key', $command[array_search('-i', $command, true) + 1]);
         $this->assertSame('2222', $command[array_search('-p', $command, true) + 1]);
         $this->assertSame(['-s', 'restic-user@backup.example.com', 'sftp'], array_slice($command, -3));
+    }
+
+    /**
+     * @return array<string,array{string}>
+     */
+    public static function invalidPathProvider(): array
+    {
+        return [
+            'quote' => ['/keys/a"b'],
+            'leading dash' => ['-oProxyCommand=x'],
+            'control character' => ["/keys/a\nb"],
+            'percent' => ['/keys/%d/known_hosts'],
+            'empty' => [''],
+        ];
+    }
+
+    #[DataProvider('invalidPathProvider')]
+    public function testConnectionRejectsInvalidKnownHostsPath(string $path): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        (new SshProbe())->testConnection('example.com', null, 'user', '/keys/id', $path);
+    }
+
+    #[DataProvider('invalidPathProvider')]
+    public function testConnectionRejectsInvalidPrivateKeyPath(string $path): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        (new SshProbe())->testConnection('example.com', null, 'user', $path, '/keys/known_hosts');
     }
 
     public function testConnectionCommandWithoutPortHasNoPortOption(): void

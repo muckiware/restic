@@ -158,7 +158,7 @@ abstract class Configuration extends Client
 
     public function setBinaryPath(string $path): void
     {
-        $this->assertNotOptionLike('binaryPath', $path);
+        self::assertNotOptionLike('binaryPath', $path);
         $this->resticBinaryPath = $path;
     }
 
@@ -213,7 +213,7 @@ abstract class Configuration extends Client
 
     public function setRepositoryPath(string $path): void
     {
-        $this->assertNotOptionLike('repositoryPath', $path);
+        self::assertNotOptionLike('repositoryPath', $path);
         $this->repositoryPath = $path;
     }
 
@@ -239,7 +239,7 @@ abstract class Configuration extends Client
 
     public function setBackupPath(string $backupPath): void
     {
-        $this->assertNotOptionLike('backupPath', $backupPath);
+        self::assertNotOptionLike('backupPath', $backupPath);
         $this->backupPath = $backupPath;
     }
 
@@ -320,7 +320,7 @@ abstract class Configuration extends Client
 
     public function setRestoreItem(string $restoreItem): void
     {
-        $this->assertNotOptionLike('restoreItem', $restoreItem);
+        self::assertNotOptionLike('restoreItem', $restoreItem);
         $this->restoreItem = $restoreItem;
     }
 
@@ -331,7 +331,7 @@ abstract class Configuration extends Client
 
     public function setRestoreTarget(string $restoreTarget): void
     {
-        $this->assertNotOptionLike('restoreTarget', $restoreTarget);
+        self::assertNotOptionLike('restoreTarget', $restoreTarget);
         $this->restoreTarget = $restoreTarget;
     }
 
@@ -395,7 +395,7 @@ abstract class Configuration extends Client
         if (trim($lsPath) === '') {
             throw InvalidConfigurationException::emptyValue('lsPaths');
         }
-        $this->assertNotOptionLike('lsPaths', $lsPath);
+        self::assertNotOptionLike('lsPaths', $lsPath);
         $this->lsPaths[] = $lsPath;
     }
 
@@ -436,7 +436,7 @@ abstract class Configuration extends Client
      */
     public function addFindPattern(string $findPattern): void
     {
-        $this->assertNotEmptyOrOptionLike('findPatterns', $findPattern);
+        self::assertNotEmptyOrOptionLike('findPatterns', $findPattern);
         $this->findPatterns[] = $findPattern;
     }
 
@@ -466,7 +466,7 @@ abstract class Configuration extends Client
     public function setFindOldest(?string $findOldest): void
     {
         if ($findOldest !== null) {
-            $this->assertNotEmptyOrOptionLike('findOldest', $findOldest);
+            self::assertNotEmptyOrOptionLike('findOldest', $findOldest);
         }
         $this->findOldest = $findOldest;
     }
@@ -484,7 +484,7 @@ abstract class Configuration extends Client
     public function setFindNewest(?string $findNewest): void
     {
         if ($findNewest !== null) {
-            $this->assertNotEmptyOrOptionLike('findNewest', $findNewest);
+            self::assertNotEmptyOrOptionLike('findNewest', $findNewest);
         }
         $this->findNewest = $findNewest;
     }
@@ -609,7 +609,7 @@ abstract class Configuration extends Client
             if (trim($repairPackId) === '') {
                 throw InvalidConfigurationException::emptyValue('repairPackIds');
             }
-            $this->assertNotOptionLike('repairPackIds', $repairPackId);
+            self::assertNotOptionLike('repairPackIds', $repairPackId);
         }
         $this->repairPackIds = array_values($repairPackIds);
     }
@@ -660,7 +660,7 @@ abstract class Configuration extends Client
 
     public function setSnapshotId(?string $snapshotId): void
     {
-        $this->assertNotOptionLike('snapshotId', $snapshotId);
+        self::assertNotOptionLike('snapshotId', $snapshotId);
         $this->snapshotId = $snapshotId;
     }
 
@@ -679,7 +679,7 @@ abstract class Configuration extends Client
     public function setSnapshotIds(array $snapshotIds): void
     {
         foreach ($snapshotIds as $snapshotId) {
-            $this->assertNotOptionLike('snapshotIds', $snapshotId);
+            self::assertNotOptionLike('snapshotIds', $snapshotId);
         }
         $this->snapshotIds = $snapshotIds;
     }
@@ -690,7 +690,7 @@ abstract class Configuration extends Client
      */
     public function addSnapshotId(string $snapshotId): void
     {
-        $this->assertNotOptionLike('snapshotIds', $snapshotId);
+        self::assertNotOptionLike('snapshotIds', $snapshotId);
         $this->snapshotIds[] = $snapshotId;
     }
     public function getHostName(): ?string
@@ -700,7 +700,7 @@ abstract class Configuration extends Client
 
     public function setHostName(string $hostName): void
     {
-        $this->assertNotOptionLike('hostName', $hostName);
+        self::assertNotOptionLike('hostName', $hostName);
         $this->hostName = substr($hostName, 0, Defaults::MAXIMUM_RESTIC_PARAMETER_LENGTH);
     }
 
@@ -711,7 +711,7 @@ abstract class Configuration extends Client
 
     public function setGroupBy(string $groupBy): void
     {
-        $this->assertNotOptionLike('groupBy', $groupBy);
+        self::assertNotOptionLike('groupBy', $groupBy);
         $this->groupBy = substr($groupBy, 0, Defaults::MAXIMUM_RESTIC_PARAMETER_LENGTH);
     }
 
@@ -722,7 +722,7 @@ abstract class Configuration extends Client
 
     public function setTag(string $tag): void
     {
-        $this->assertNotOptionLike('tags', $tag);
+        self::assertNotOptionLike('tags', $tag);
         $this->tags[] = $tag;
     }
 
@@ -740,7 +740,7 @@ abstract class Configuration extends Client
     public function setTags(array $tags): void
     {
         foreach ($tags as $tag) {
-            $this->assertNotOptionLike('tags', $tag);
+            self::assertNotOptionLike('tags', $tag);
         }
         $this->tags = $tags;
     }
@@ -901,7 +901,7 @@ abstract class Configuration extends Client
      */
     public function setSftpRepositoryPath(?string $sftpRepositoryPath): void
     {
-        $this->assertValidSftpPath('sftpRepositoryPath', $sftpRepositoryPath);
+        self::assertValidSftpPath('sftpRepositoryPath', $sftpRepositoryPath);
         $this->sftpRepositoryPath = $sftpRepositoryPath;
     }
 
@@ -917,9 +917,8 @@ abstract class Configuration extends Client
      */
     public function setSftpPrivateKeyPath(?string $sftpPrivateKeyPath): void
     {
-        $this->assertValidSftpPath('sftpPrivateKeyPath', $sftpPrivateKeyPath);
-        if ($sftpPrivateKeyPath !== null && str_contains($sftpPrivateKeyPath, '"')) {
-            throw InvalidConfigurationException::invalidValue('sftpPrivateKeyPath', $sftpPrivateKeyPath);
+        if ($sftpPrivateKeyPath !== null) {
+            self::assertValidSshFilePath('sftpPrivateKeyPath', $sftpPrivateKeyPath);
         }
         $this->sftpPrivateKeyPath = $sftpPrivateKeyPath;
     }
@@ -938,9 +937,8 @@ abstract class Configuration extends Client
      */
     public function setSftpKnownHostsPath(?string $sftpKnownHostsPath): void
     {
-        $this->assertValidSftpPath('sftpKnownHostsPath', $sftpKnownHostsPath);
-        if ($sftpKnownHostsPath !== null && str_contains($sftpKnownHostsPath, '"')) {
-            throw InvalidConfigurationException::invalidValue('sftpKnownHostsPath', $sftpKnownHostsPath);
+        if ($sftpKnownHostsPath !== null) {
+            self::assertValidSshFilePath('sftpKnownHostsPath', $sftpKnownHostsPath);
         }
         $this->sftpKnownHostsPath = $sftpKnownHostsPath;
     }
@@ -972,7 +970,7 @@ abstract class Configuration extends Client
 
     public function setAwsS3Endpoint(?string $awsS3Endpoint): void
     {
-        $this->assertNotOptionLike('awsS3Endpoint', $awsS3Endpoint);
+        self::assertNotOptionLike('awsS3Endpoint', $awsS3Endpoint);
         $this->awsS3Endpoint = $awsS3Endpoint;
     }
 
@@ -1031,7 +1029,7 @@ abstract class Configuration extends Client
         if (trim($exclude) === '') {
             throw InvalidConfigurationException::emptyValue('excludes');
         }
-        $this->assertNotOptionLike('excludes', $exclude);
+        self::assertNotOptionLike('excludes', $exclude);
     }
 
     /**
@@ -1043,7 +1041,7 @@ abstract class Configuration extends Client
     {
         $list = [];
         foreach ($values as $value) {
-            $this->assertNotEmptyOrOptionLike($parameter, $value);
+            self::assertNotEmptyOrOptionLike($parameter, $value);
             $list[] = $value;
         }
 
@@ -1053,12 +1051,12 @@ abstract class Configuration extends Client
     /**
      * @throws InvalidConfigurationException
      */
-    private function assertNotEmptyOrOptionLike(string $parameter, string $value): void
+    private static function assertNotEmptyOrOptionLike(string $parameter, string $value): void
     {
         if (trim($value) === '') {
             throw InvalidConfigurationException::emptyValue($parameter);
         }
-        $this->assertNotOptionLike($parameter, $value);
+        self::assertNotOptionLike($parameter, $value);
     }
 
     /**
@@ -1074,12 +1072,23 @@ abstract class Configuration extends Client
     /**
      * @throws InvalidConfigurationException
      */
-    private function assertValidSftpPath(string $parameter, ?string $value): void
+    public static function assertValidSshFilePath(string $parameter, string $value): void
+    {
+        self::assertValidSftpPath($parameter, $value);
+        if (str_contains($value, '"')) {
+            throw InvalidConfigurationException::invalidValue($parameter, $value);
+        }
+    }
+
+    /**
+     * @throws InvalidConfigurationException
+     */
+    private static function assertValidSftpPath(string $parameter, ?string $value): void
     {
         if ($value === null) {
             return;
         }
-        $this->assertNotEmptyOrOptionLike($parameter, $value);
+        self::assertNotEmptyOrOptionLike($parameter, $value);
         if (preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
             throw InvalidConfigurationException::invalidValue($parameter, $value);
         }
@@ -1090,7 +1099,7 @@ abstract class Configuration extends Client
      *
      * @throws InvalidConfigurationException
      */
-    private function assertNotOptionLike(string $parameter, ?string $value): void
+    private static function assertNotOptionLike(string $parameter, ?string $value): void
     {
         if ($value !== null && str_starts_with($value, '-')) {
             throw InvalidConfigurationException::optionLikeValue($parameter, $value);
