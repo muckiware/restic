@@ -8,6 +8,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- **SFTP: `-o ConnectTimeout=30`.** The ssh options passed via `sftp.args` now include a connect timeout, so an unreachable host
+  that drops packets fails after 30 s instead of the ~2 min kernel TCP timeout.
 - **`setStatsMode()` / `getStatsMode()` with `StatsModes`.** Adds `--mode=<restore-size|files-by-contents|raw-data|blobs-per-file>`
   directly after `stats` for local, Amazon S3 and SFTP repositories. Default `null` adds no option.
 - **`setSftpKnownHostsPath()` / `getSftpKnownHostsPath()`.** Pins the SFTP host keys to a known_hosts file:

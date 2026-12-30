@@ -94,9 +94,10 @@ echo $backupClient->createBackup(RepositoryLocationTypes::SFTP)->getOutput();
 - restic starts the system `ssh` client. Authentication must work without interaction: a key file (`setSftpPrivateKeyPath()`), ssh-agent or `~/.ssh/config` of the user running PHP. Passwords are not supported by restic, `setSftpPassword()` has no effect.
 - ssh runs with `-o BatchMode=yes`. The server's host key must already be in `~/.ssh/known_hosts` of that user (e.g. `ssh-keyscan -p 2222 backup.example.com >> ~/.ssh/known_hosts`), otherwise the command fails with `Host key verification failed`.
 - `setSftpKnownHostsPath('/var/secrets/known_hosts')` pins the host keys to that file instead: ssh then runs with `-o "UserKnownHostsFile=<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed host key fails the connection. The path must not contain quotes, backslashes, control characters or start with `-`.
-- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, the library always passes `-o ServerAliveInterval=60 -o ServerAliveCountMax=240` to ssh, which corresponds to these lines in `~/.ssh/config`:
+- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, the library always passes `-o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=240` to ssh (ConnectTimeout limits the connection setup to 30 s instead of the ~2 min kernel TCP timeout), which corresponds to these lines in `~/.ssh/config`:
 
   ```
+  ConnectTimeout 30
   ServerAliveInterval 60
   ServerAliveCountMax 240
   ```
