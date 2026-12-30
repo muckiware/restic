@@ -24,8 +24,8 @@ use MuckiRestic\Library\CommandLine\CommandLineFactory;
 
 abstract class Configuration extends Client
 {
-    private const SFTP_HOST_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9.-]*$/';
-    private const SFTP_USERNAME_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9._-]*$/';
+    public const SFTP_HOST_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9.-]*$/';
+    public const SFTP_USERNAME_PATTERN = '/^[A-Za-z0-9_][A-Za-z0-9._-]*$/';
 
     protected string $resticBinaryPath = 'restic';
 
