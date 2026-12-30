@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- **`setStatsMode()` / `getStatsMode()` with `StatsModes`.** Adds `--mode=<restore-size|files-by-contents|raw-data|blobs-per-file>`
+  directly after `stats` for local, Amazon S3 and SFTP repositories. Default `null` adds no option.
 - **`setSftpKnownHostsPath()` / `getSftpKnownHostsPath()`.** Pins the SFTP host keys to a known_hosts file:
   ssh runs with `-o UserKnownHostsFile="<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed
   host key fails the connection. The path is validated like the private key path (no quotes, control

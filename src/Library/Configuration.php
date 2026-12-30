@@ -19,6 +19,7 @@ use MuckiRestic\Core\CommandParameterConfiguration;
 use MuckiRestic\Exception\InvalidConfigurationException;
 use MuckiRestic\Core\Commands;
 use MuckiRestic\Core\RepairTypes;
+use MuckiRestic\Core\StatsModes;
 use MuckiRestic\Library\CommandLine\CommandLineFactory;
 
 abstract class Configuration extends Client
@@ -68,6 +69,7 @@ abstract class Configuration extends Client
      * repair command parameters
      */
     protected ?RepairTypes $repairType = null;
+    protected ?StatsModes $statsMode = null;
 
     /**
      * pack ids for `restic repair packs`, at least one is required by restic
@@ -572,6 +574,19 @@ abstract class Configuration extends Client
     public function setRepairType(?RepairTypes $repairType): void
     {
         $this->repairType = $repairType;
+    }
+
+    public function getStatsMode(): ?StatsModes
+    {
+        return $this->statsMode;
+    }
+
+    /**
+     * `restic stats --mode`. Null adds no option, restic then uses restore-size.
+     */
+    public function setStatsMode(?StatsModes $statsMode): void
+    {
+        $this->statsMode = $statsMode;
     }
 
     /**
