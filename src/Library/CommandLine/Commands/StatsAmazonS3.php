@@ -27,6 +27,10 @@ abstract class StatsAmazonS3 implements CommandLineInterface
             'stats',
         ];
 
+        if ($configuration->getStatsMode() !== null) {
+            $command[] = '--mode='.$configuration->getStatsMode()->value;
+        }
+
         if ($configuration->isJsonOutput()) {
             $command[] = '--json';
         }

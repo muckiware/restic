@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+## [1.9.0]
+
+### Added
+
+- **SFTP: `-o ConnectTimeout=30`.** The ssh options passed via `sftp.args` now include a connect timeout, so an unreachable host
+  that drops packets fails after 30 s instead of the ~2 min kernel TCP timeout.
+- **`setStatsMode()` / `getStatsMode()` with `StatsModes`.** Adds `--mode=<restore-size|files-by-contents|raw-data|blobs-per-file>`
+  directly after `stats` for local, Amazon S3 and SFTP repositories. Default `null` adds no option.
+- **`setSftpKnownHostsPath()` / `getSftpKnownHostsPath()`.** Pins the SFTP host keys to a known_hosts file:
+  ssh runs with `-o "UserKnownHostsFile=<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed
+  host key fails the connection. The path is validated like the private key path (no quotes, backslashes,
+  control characters or leading `-`). Without it the ssh arguments are unchanged.
+- **`MuckiRestic\Service\SshProbe`.** `scanHostKeys($host, $port, $timeout)` reads the host keys of a server via
+  `ssh-keyscan` (known_hosts lines without comments, `ActionException` when none), `fingerprint($line)` returns the
+  `SHA256:` fingerprint like `ssh-keygen -l`, and `testConnection(...)` opens the sftp subsystem with
+  `BatchMode=yes`, `StrictHostKeyChecking=yes` and a pinned known_hosts file and returns an `SshProbeResult`
+  (`isSuccess()`, `getMessage()`, `isHostKeyMismatch()`). No shell, no prompts, bounded by the timeout; messages never
+  contain raw ssh output. Host and user are validated with the SFTP patterns of `Configuration`
+  (`SFTP_HOST_PATTERN`, `SFTP_USERNAME_PATTERN` are now public).
+
+## [1.8.0]
+
 ### Added
 
 - **SFTP repositories (`RepositoryLocationTypes::SFTP`).** All `Backup`, `Manage` and

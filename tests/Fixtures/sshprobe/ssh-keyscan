@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stand-in for ssh-keyscan in IntegrationSshProbeTest: prints OpenSSH's comment line followed by
+# the key line from FAKE_SSH_SERVER_KEY_FILE. FAKE_KEYSCAN_EMPTY=1 prints only the comment.
+if [ -n "$FAKE_SSH_LOG" ]; then
+    for argument in "$@"; do printf '%s\n' "$argument"; done > "$FAKE_SSH_LOG"
+fi
+echo "# backup.example.com:22 SSH-2.0-OpenSSH_9.6" >&2
+echo "# backup.example.com:22 SSH-2.0-OpenSSH_9.6"
+if [ "$FAKE_KEYSCAN_EMPTY" != "1" ]; then
+    cat "$FAKE_SSH_SERVER_KEY_FILE"
+fi
+exit 0
