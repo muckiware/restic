@@ -23,6 +23,10 @@ abstract class Stats implements CommandLineInterface
     {
         $command = [$configuration->getBinaryPath(), 'stats'];
 
+        if ($configuration->getStatsMode() !== null) {
+            $command[] = '--mode='.$configuration->getStatsMode()->value;
+        }
+
         if ($configuration->isJsonOutput()) {
             $command[] = '--json';
         }

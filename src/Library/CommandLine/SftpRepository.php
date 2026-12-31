@@ -26,11 +26,12 @@ final class SftpRepository
 {
     /**
      * BatchMode: ssh must never wait for a password or host key confirmation, restic runs it without a terminal.
+     * ConnectTimeout: a host that drops packets would otherwise block every call for the kernel TCP timeout (~2 min).
      * ServerAlive*: SFTP servers close idle connections, which happens while restic processes large amounts
      * of unchanged data. A keepalive every 60s, tolerating 240 missed answers (4 hours), keeps it open.
      * Command line options take precedence over ~/.ssh/config.
      */
-    private const SSH_OPTIONS = '-o BatchMode=yes -o ServerAliveInterval=60 -o ServerAliveCountMax=240';
+    private const SSH_OPTIONS = '-o BatchMode=yes -o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=240';
 
     /**
      * @throws InvalidConfigurationException
@@ -85,11 +86,16 @@ final class SftpRepository
 
     /**
      * restic parses each --option value as CSV and sftp.args with shell quoting,
-     * so the key path is double quoted for ssh and the whole value quoted for CSV.
+     * so each path is double quoted as part of one word (`-i "<key>"`, `-o "UserKnownHostsFile=<path>"`)
+     * and the whole value is quoted for CSV. A quote inside a word would split it, hence the path validation.
      */
     public static function createSshArgsOption(Configuration $configuration): string
     {
         $sshArgs = self::SSH_OPTIONS;
+        $knownHostsPath = $configuration->getSftpKnownHostsPath();
+        if ($knownHostsPath !== null) {
+            $sshArgs = '-o "UserKnownHostsFile='.$knownHostsPath.'" -o StrictHostKeyChecking=yes '.$sshArgs;
+        }
         $privateKeyPath = $configuration->getSftpPrivateKeyPath();
         if ($privateKeyPath !== null) {
             $sshArgs = '-i "'.$privateKeyPath.'" '.$sshArgs;

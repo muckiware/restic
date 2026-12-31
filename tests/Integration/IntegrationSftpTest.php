@@ -146,6 +146,7 @@ class IntegrationSftpTest extends TestCase
                 '-l', self::SFTP_USER,
                 '-i', self::SFTP_PRIVATE_KEY,
                 '-o', 'BatchMode=yes',
+                '-o', 'ConnectTimeout=30',
                 '-o', 'ServerAliveInterval=60',
                 '-o', 'ServerAliveCountMax=240',
                 '-s', 'sftp',

@@ -1,0 +1,30 @@
+#!/bin/sh
+# Stand-in for ssh in IntegrationSshProbeTest. Emulates the host key check of OpenSSH with
+# StrictHostKeyChecking=yes: the key blob in the file from "-o UserKnownHostsFile=<path>" must
+# match the key of the "server" (FAKE_SSH_SERVER_KEY_FILE), otherwise it prints OpenSSH's message
+# and exits with 255. FAKE_SSH_MODE=auth-fail simulates a rejected key.
+if [ -n "$FAKE_SSH_LOG" ]; then
+    for argument in "$@"; do printf '%s\n' "$argument"; done > "$FAKE_SSH_LOG"
+fi
+known_hosts=""
+for argument in "$@"; do
+    case "$argument" in
+        # like ssh, strip the double quotes that keep the value one token
+        UserKnownHostsFile=*) known_hosts=$(printf '%s' "${argument#UserKnownHostsFile=}" | sed 's/^"//;s/"$//') ;;
+    esac
+done
+server_blob=$(awk '{print $3}' "$FAKE_SSH_SERVER_KEY_FILE")
+if ! awk '{print $3}' "$known_hosts" 2>/dev/null | grep -qxF "$server_blob"; then
+    cat >&2 <<'MESSAGE'
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Host key verification failed.
+MESSAGE
+    exit 255
+fi
+if [ "$FAKE_SSH_MODE" = "auth-fail" ]; then
+    echo "restic-user@backup.example.com: Permission denied (publickey)." >&2
+    exit 255
+fi
+exit 0

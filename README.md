@@ -93,9 +93,11 @@ echo $backupClient->createBackup(RepositoryLocationTypes::SFTP)->getOutput();
 
 - restic starts the system `ssh` client. Authentication must work without interaction: a key file (`setSftpPrivateKeyPath()`), ssh-agent or `~/.ssh/config` of the user running PHP. Passwords are not supported by restic, `setSftpPassword()` has no effect.
 - ssh runs with `-o BatchMode=yes`. The server's host key must already be in `~/.ssh/known_hosts` of that user (e.g. `ssh-keyscan -p 2222 backup.example.com >> ~/.ssh/known_hosts`), otherwise the command fails with `Host key verification failed`.
-- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, the library always passes `-o ServerAliveInterval=60 -o ServerAliveCountMax=240` to ssh, which corresponds to these lines in `~/.ssh/config`:
+- `setSftpKnownHostsPath('/var/secrets/known_hosts')` pins the host keys to that file instead: ssh then runs with `-o "UserKnownHostsFile=<path>" -o StrictHostKeyChecking=yes`, so an unknown or changed host key fails the connection. The path must not contain quotes, backslashes, control characters or start with `-`.
+- **Important:** SFTP servers close connections when no data is received from the client. This can happen when restic is processing huge amounts of unchanged data. To avoid this, the library always passes `-o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=240` to ssh (ConnectTimeout limits the connection setup to 30 s instead of the ~2 min kernel TCP timeout), which corresponds to these lines in `~/.ssh/config`:
 
   ```
+  ConnectTimeout 30
   ServerAliveInterval 60
   ServerAliveCountMax 240
   ```
@@ -104,6 +106,23 @@ echo $backupClient->createBackup(RepositoryLocationTypes::SFTP)->getOutput();
 - With a port the repository uses the URL form `sftp://restic@backup.example.com:2222//srv/restic-repo`.
 - `setSftpHost()` accepts host names and IPv4 addresses, `setSftpUsername()` letters, digits, `.`, `_` and `-`. Other values throw an `InvalidConfigurationException`, since restic hands them to ssh as arguments.
 - `createRepository(true, RepositoryLocationTypes::SFTP)` throws an `ActionException`: an existing repository on the server is not deleted by this library.
+
+### SSH probe
+`MuckiRestic\Service\SshProbe` helps to set up an SFTP target without a shell: read the host keys of a server, let a user confirm the fingerprints, store the confirmed lines in a known_hosts file and test the connection against it.
+```php
+$probe = new \MuckiRestic\Service\SshProbe();
+
+$lines = $probe->scanHostKeys('backup.example.com', 2222); //list of known_hosts lines, ActionException if the server offers no key
+foreach ($lines as $line) {
+    echo $probe->fingerprint($line), PHP_EOL; //SHA256:... as shown by ssh-keygen -l
+}
+
+$result = $probe->testConnection('backup.example.com', 2222, 'restic', '/path/id_ed25519', '/path/known_hosts', 15.0);
+$result->isSuccess();
+$result->isHostKeyMismatch(); //host key unknown or different from the known_hosts file
+$result->getMessage(); //fixed text, no raw ssh output
+```
+Both calls never wait for input (`BatchMode=yes`, closed stdin, `ConnectTimeout`) and are cut off after the given timeout. Host and user name are validated like `setSftpHost()` and `setSftpUsername()`.
 ## Overview commands
 This gives you an overview of the possible methods of the framework. The default value for repositoryLocationTypes is local.
 ### MuckiRestic\Library\Backup\Backup::_[method]_;
@@ -158,6 +177,8 @@ class MyClass
 | repairRepository()   | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Runs `restic repair index\|packs\|snapshots`, selected by `setRepairType()`      |
 | listSnapshotFiles()  | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Lists files and directories of a snapshot (`restic ls --json`), see below       |
 | findFiles()          | $repositoryLocationTypes[RepositoryLocationTypes] (optional) | Finds files and directories in all snapshots (`restic find --json`), see below  |
+
+The stats mode is set with `setStatsMode(StatsModes::RAW_DATA)` before the call (`restore-size`, `files-by-contents`, `raw-data`, `blobs-per-file`); without it restic's default mode is used.
 
 ### MuckiRestic\Library\Restore::_[method]_;
 ```php
